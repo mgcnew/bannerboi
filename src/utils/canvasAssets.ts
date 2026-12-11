@@ -9,6 +9,7 @@ export const cachedImageAspect = (src: string) => {
   return img ? img.naturalWidth / img.naturalHeight : 1;
 };
 export function loadImage(src: string): Promise<HTMLImageElement> {
+  if (!src) return Promise.reject(new Error("Imagem não informada"));
   if (failures.has(src))
     return Promise.reject(new Error("Imagem indisponível"));
   const cached = images.get(src);
@@ -50,7 +51,13 @@ export async function prepareArtworkAssets(
       ? document.fonts.load(
           `${el.isBold ? 900 : 700} 100px '${el.fontFamily || "Bebas Neue"}'`,
         )
-      : loadImage(el.type === "image" ? el.url : el.imageUrl),
+      : el.type === "product"
+        ? Promise.allSettled([
+            document.fonts.load("900 100px 'Montserrat'"),
+            document.fonts.load("700 100px 'Bebas Neue'"),
+            el.imageUrl ? loadImage(el.imageUrl) : Promise.resolve(),
+          ])
+        : loadImage(el.url),
   );
   requests.forEach((request) =>
     request.then(

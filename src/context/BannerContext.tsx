@@ -7,6 +7,7 @@ import React, {
   useRef,
 } from "react";
 import {
+  BannerDesign,
   BannerArtwork,
   BannerLocation,
   PrintOrder,
@@ -37,7 +38,11 @@ interface BannerContextType {
     id: string,
     designUpdates: Partial<BannerArtwork["design"]>,
   ) => void;
-  createNewArtwork: (locationId: string, title?: string) => BannerArtwork;
+  createNewArtwork: (
+    locationId: string,
+    title?: string,
+    design?: BannerDesign,
+  ) => BannerArtwork;
   duplicateArtwork: (id: string) => BannerArtwork;
   deleteArtwork: (id: string) => void;
   markAsInstalled: (artworkId: string, locationId: string) => void;
@@ -112,6 +117,7 @@ const STORAGE_KEYS = {
   LOCATIONS: "faixapro_locations_v4",
   ARTWORKS: "faixapro_artworks_v4",
   ORDERS: "faixapro_orders_v4",
+  ACTIVE: "faixapro_active_artwork_v1",
 };
 
 const BannerContext = createContext<BannerContextType | undefined>(undefined);
@@ -147,9 +153,13 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({
   });
 
   const [catalogProducts] = useState<CatalogItem[]>(CATALOG_PRODUCTS);
-  const [activeArtworkId, setActiveArtworkId] = useState<string | null>(
-    "art-1-feirao",
-  );
+  const [activeArtworkId, setActiveArtworkId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.ACTIVE) || "art-1-feirao";
+    } catch {
+      return "art-1-feirao";
+    }
+  });
   const [activeElementId, setActiveElementId] = useState<string | null>(null);
   const [bgRemoverTarget, setBgRemoverTarget] = useState<{
     elementId: string;
@@ -172,6 +182,13 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({
     });
     setBgRemoverTarget(null);
   };
+
+  useEffect(() => {
+    try {
+      if (activeArtworkId)
+        localStorage.setItem(STORAGE_KEYS.ACTIVE, activeArtworkId);
+    } catch {}
+  }, [activeArtworkId]);
 
   // Persistence
   useEffect(() => {
@@ -270,9 +287,10 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({
   const createNewArtwork = (
     locationId: string,
     title?: string,
+    design?: BannerDesign,
   ): BannerArtwork => {
     const loc = locations.find((l) => l.id === locationId) || locations[0];
-    const newId = `art-${Date.now()}`;
+    const newId = `art-${crypto.randomUUID()}`;
     const today = new Date().toISOString().split("T")[0];
 
     const isHorizontalFaixa = loc.widthMeters > 3;
@@ -289,7 +307,7 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({
       createdAt: today,
       updatedAt: today,
       cycleDays: loc.replacementCycleDays,
-      design: {
+      design: design || {
         backgroundColor: "#ffffff", // Branco padrão!
         secondaryColor: "#dc2626",
         pattern: "none",
@@ -376,7 +394,7 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({
       },
     };
 
-    newArt.design.elements = arrangeBanner(newArt);
+    if (!design) newArt.design.elements = arrangeBanner(newArt);
     setArtworks((prev) => [newArt, ...prev]);
     setActiveArtworkId(newId);
     setActiveElementId(null);
@@ -532,7 +550,34 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({
       return el;
     });
 
-    updateArtworkDesign(artworkId, { elements });
+    let campaign = art.design.campaign;
+    const changed = elements.find((el) => el.id === elementId);
+    if (campaign && changed) {
+      if (changed.id === "campaign-headline" && changed.type === "text")
+        campaign = { ...campaign, headline: changed.text };
+      if (changed.id === "campaign-subtitle" && changed.type === "text")
+        campaign = { ...campaign, subtitle: changed.text };
+      if (changed.type === "product")
+        campaign = {
+          ...campaign,
+          offers: campaign.offers.map((offer) =>
+            `campaign-offer-${offer.id}` === changed.id
+              ? {
+                  ...offer,
+                  name: changed.name,
+                  price: changed.currentPrice,
+                  oldPrice: changed.oldPrice,
+                  unit: changed.unit,
+                  imageUrl: changed.imageUrl,
+                }
+              : offer,
+          ),
+        };
+    }
+    updateArtworkDesign(artworkId, {
+      elements,
+      ...(campaign ? { campaign } : {}),
+    });
   };
 
   const removeElement = (artworkId: string, elementId: string) => {
@@ -542,7 +587,21 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({
     const elements = (art.design.elements || []).filter(
       (el) => el.id !== elementId,
     );
-    updateArtworkDesign(artworkId, { elements });
+    const campaign = art.design.campaign;
+    updateArtworkDesign(artworkId, {
+      elements,
+      ...(campaign
+        ? {
+            campaign: {
+              ...campaign,
+              offers: campaign.offers.filter(
+                (offer) => `campaign-offer-${offer.id}` !== elementId,
+              ),
+              ...(elementId === "campaign-subtitle" ? { subtitle: "" } : {}),
+            },
+          }
+        : {}),
+    });
 
     if (activeElementId === elementId) {
       setActiveElementId(null);

@@ -351,6 +351,7 @@ export const BannerSidebar: React.FC<BannerSidebarProps> = ({ artwork }) => {
                       updateElement(artwork.id, selectedElement.id, {
                         fontSize: parseInt(e.target.value),
                         maxWidthPct: undefined,
+                        maxHeightPct: undefined,
                       })
                     }
                     className="w-full accent-amber-600 cursor-pointer h-2"
@@ -371,6 +372,7 @@ export const BannerSidebar: React.FC<BannerSidebarProps> = ({ artwork }) => {
                           updateElement(artwork.id, selectedElement.id, {
                             fontSize: preset.size,
                             maxWidthPct: undefined,
+                            maxHeightPct: undefined,
                           })
                         }
                         className={`py-1 rounded text-[11px] font-bold transition ${

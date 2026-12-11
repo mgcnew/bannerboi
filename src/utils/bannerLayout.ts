@@ -1,3 +1,4 @@
+import { buildCampaignDesign } from "./campaignBuilder";
 import {
   BannerArtwork,
   CanvasElement,
@@ -6,6 +7,8 @@ import {
 
 // Deliberate opt-in: existing saved designs are never silently rearranged.
 export function arrangeBanner(art: BannerArtwork): CanvasElement[] {
+  if (art.design.campaign)
+    return buildCampaignDesign(art.design.campaign, art).elements;
   const elements = art.design.elements;
   const text = elements.filter(
     (el): el is TextCanvasElement => el.type === "text",

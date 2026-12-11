@@ -1,3 +1,4 @@
+import { drawCampaignProduct } from "./campaignRenderer";
 import {
   getCachedImage,
   imageFailed,
@@ -299,7 +300,9 @@ export const renderBannerToCanvas = async (options: RenderOptions) => {
 
       layout.lines.forEach((line, index) => {
         const y =
-          elY + (index - (layout.lines.length - 1) / 2) * layout.lineHeight;
+          elY +
+          layout.baselineOffset +
+          (index - (layout.lines.length - 1) / 2) * layout.lineHeight;
         if (textEl.strokeWidth && textEl.strokeColor) {
           ctx.strokeStyle = textEl.strokeColor;
           ctx.lineWidth = Math.max(
@@ -374,6 +377,13 @@ export const renderBannerToCanvas = async (options: RenderOptions) => {
       }
     } else if (el.type === "product") {
       const prodEl = el as ProductCanvasElement;
+      if (prodEl.presentation === "campaign") {
+        if (isHighResExport && prodEl.imageUrl)
+          await loadImage(prodEl.imageUrl);
+        drawCampaignProduct(ctx, prodEl, layout);
+        ctx.restore();
+        continue;
+      }
 
       const boxHeight = heightPx * (isHorizontalFaixa ? 0.76 : 0.32) * scale;
       const boxWidth = boxHeight * 1.05;

@@ -39,6 +39,8 @@ export interface TextCanvasElement extends BaseCanvasElement {
   type: "text";
   text: string;
   maxWidthPct?: number; // Optional text fit width relative to the banner
+  maxHeightPct?: number;
+  visualCenter?: boolean;
   role?: "title" | "subtitle" | "name" | "price";
   fontSize: number; // Base font size
   fontFamily: string; // 'Bebas Neue' | 'Montserrat' | 'Archivo Black' | 'Oswald' | 'Inter'
@@ -69,12 +71,37 @@ export interface ProductCanvasElement extends BaseCanvasElement {
   imageUrl: string;
   badgeText?: string;
   badgeColor?: string;
+  widthPct?: number;
+  heightPct?: number;
+  presentation?: "campaign";
+  accentColor?: string;
 }
 
 export type CanvasElement =
   TextCanvasElement | ImageCanvasElement | ProductCanvasElement;
 
+export type CampaignTemplate = "classic" | "spotlight" | "clean";
+
+export interface CampaignOffer {
+  id: string;
+  name: string;
+  price: number;
+  oldPrice?: number;
+  unit: string;
+  imageUrl: string;
+  catalogId?: string;
+}
+
+export interface CampaignBrief {
+  headline: string;
+  subtitle: string;
+  validUntil: string;
+  template: CampaignTemplate;
+  offers: CampaignOffer[];
+}
+
 export interface BannerDesign {
+  campaign?: CampaignBrief;
   themePresetId?: string;
   backgroundColor: string; // Default: "#ffffff" (Branco)
   secondaryColor?: string;

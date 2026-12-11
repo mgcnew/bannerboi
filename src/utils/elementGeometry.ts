@@ -16,6 +16,7 @@ export interface ElementLayout {
   y: number;
   width: number;
   height: number;
+  baselineOffset: number;
   fontSize: number;
   lineHeight: number;
   lines: string[];
@@ -42,6 +43,7 @@ export function getElementLayout(
     lineHeight = 0;
   let lines: string[] = [];
   let offsetY = 0;
+  let baselineOffset = 0;
   if (el.type === "text") {
     lines = el.text.split("\n");
     fontSize = Math.max(
@@ -62,7 +64,20 @@ export function getElementLayout(
         (((width * el.maxWidthPct) / 100) * scale) / measuredWidth,
       );
     ctx.font = fontSpec(el, fontSize);
-    const metrics = lines.map((line) => ctx.measureText(line || " "));
+    let metrics = lines.map((line) => ctx.measureText(line || " "));
+    if (el.maxHeightPct) {
+      const inkHeight =
+        Math.max(...metrics.map((m) => m.actualBoundingBoxAscent)) +
+        Math.max(...metrics.map((m) => m.actualBoundingBoxDescent)) +
+        (lines.length - 1) * fontSize * 1.18 +
+        (el.bgColor ? fontSize * 0.4 : 0);
+      fontSize *= Math.min(
+        1,
+        (((height * el.maxHeightPct) / 100) * scale) / Math.max(1, inkHeight),
+      );
+      ctx.font = fontSpec(el, fontSize);
+      metrics = lines.map((line) => ctx.measureText(line || " "));
+    }
     const stroke = el.strokeWidth
       ? Math.max(1.5, (fontSize * 0.08 * el.strokeWidth) / 2)
       : 0;
@@ -75,6 +90,10 @@ export function getElementLayout(
     h = el.bgColor ? fontSize + padY * 2 : ascent + descent + padY * 2;
     h += (lines.length - 1) * lineHeight;
     offsetY = el.bgColor ? 0 : (descent - ascent) / 2;
+    if (el.visualCenter) {
+      baselineOffset = -offsetY;
+      offsetY = 0;
+    }
     ctx.restore();
   } else {
     h =
@@ -88,6 +107,10 @@ export function getElementLayout(
           : 0.32) *
       scale;
     w = h * (el.type === "image" ? imageAspect : 1.05);
+    if (el.type === "product" && el.widthPct && el.heightPct) {
+      w = ((width * el.widthPct) / 100) * scale;
+      h = ((height * el.heightPct) / 100) * scale;
+    }
     if (
       el.type === "image" &&
       el.maxWidthPct &&
@@ -108,6 +131,7 @@ export function getElementLayout(
     width: w,
     height: h,
     fontSize,
+    baselineOffset,
     lineHeight,
     lines,
     centerX,

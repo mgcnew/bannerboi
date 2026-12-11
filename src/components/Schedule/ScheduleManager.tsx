@@ -55,7 +55,7 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
   onCreateNewArtForLocation,
   onOpenExportModal,
 }) => {
-  const { locations, artworks, markAsInstalled, createNewArtwork } = useBanners();
+  const { locations, artworks, markAsInstalled } = useBanners();
 
   const [selectedLocationId, setSelectedLocationId] = useState<string>('faixa-1');
   const [showSwapModalForLoc, setShowSwapModalForLoc] = useState<BannerLocation | null>(null);
@@ -755,9 +755,9 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
               <span className="text-xs text-stone-600">Prefere criar uma arte nova?</span>
               <button
                 onClick={() => {
-                  const newArt = createNewArtwork(showSwapModalForLoc.id);
+                  const locationId = showSwapModalForLoc.id;
                   setShowSwapModalForLoc(null);
-                  onOpenEditorForArt(newArt.id);
+                  onCreateNewArtForLocation(locationId);
                 }}
                 className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-lg transition flex items-center gap-1.5"
               >

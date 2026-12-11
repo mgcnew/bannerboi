@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:editor": "bun tests/editor.smoke.mjs"
+    "test:editor": "bun tests/editor.smoke.mjs",
+    "test:campaign": "bun tests/campaign.smoke.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
