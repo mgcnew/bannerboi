@@ -1,10 +1,10 @@
+import { ImageImport } from "../Images/ImageImport";
 import React, { useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
-  ImagePlus,
   Plus,
   Trash2,
   MapPin,
@@ -145,33 +145,6 @@ export function CampaignBuilder({
     }
     setSubmitting(true);
     onFinish(selectedLocation, brief);
-  };
-  const upload = async (id: string, file?: File) => {
-    if (!file) return;
-    if (
-      !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      report(["Use uma imagem PNG, JPG ou WebP de até 5 MB."]);
-      return;
-    }
-    setUploading((rows) => [...rows, id]);
-    try {
-      const bitmap = await createImageBitmap(file);
-      const factor = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
-      const buffer = document.createElement("canvas");
-      buffer.width = Math.round(bitmap.width * factor);
-      buffer.height = Math.round(bitmap.height * factor);
-      buffer
-        .getContext("2d")!
-        .drawImage(bitmap, 0, 0, buffer.width, buffer.height);
-      bitmap.close();
-      updateOffer(id, { imageUrl: buffer.toDataURL("image/webp", 0.85) });
-    } catch {
-      report(["Não foi possível abrir essa imagem. Escolha outro arquivo."]);
-    } finally {
-      setUploading((rows) => rows.filter((row) => row !== id));
-    }
   };
   return (
     <section
@@ -463,34 +436,24 @@ export function CampaignBuilder({
                             </select>
                           </td>
                           <td>
-                            <label className="offer-photo">
-                              {offer.imageUrl ? (
-                                <img
-                                  src={offer.imageUrl}
-                                  alt={`Foto de ${offer.name || "produto"}`}
-                                />
-                              ) : (
-                                <ImagePlus size={23} />
-                              )}
-                              <span>
-                                {uploading.includes(offer.id)
-                                  ? "Preparando…"
-                                  : offer.imageUrl
-                                    ? "Trocar foto"
-                                    : "Enviar foto"}
-                              </span>
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                className="sr-only"
-                                aria-label={`Foto da oferta ${index + 1}`}
-                                disabled={uploading.includes(offer.id)}
-                                onChange={(e) => {
-                                  void upload(offer.id, e.target.files?.[0]);
-                                  e.target.value = "";
-                                }}
-                              />
-                            </label>
+                            <ImageImport
+                              compact
+                              label={`Foto da oferta ${index + 1}`}
+                              value={offer.imageUrl}
+                              onImport={(image) =>
+                                updateOffer(offer.id, { imageUrl: image.url })
+                              }
+                              onBusyChange={(busy) =>
+                                setUploading((rows) =>
+                                  busy
+                                    ? [
+                                        ...rows.filter((id) => id !== offer.id),
+                                        offer.id,
+                                      ]
+                                    : rows.filter((id) => id !== offer.id),
+                                )
+                              }
+                            />
                             {offer.imageUrl && (
                               <button
                                 className="remove-photo"

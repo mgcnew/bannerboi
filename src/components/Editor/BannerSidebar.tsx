@@ -1,3 +1,4 @@
+import { ImageImport } from "../Images/ImageImport";
 import React, { useState, useEffect } from "react";
 import {
   BannerArtwork,
@@ -73,29 +74,6 @@ export const BannerSidebar: React.FC<BannerSidebarProps> = ({ artwork }) => {
         setActiveTab("image");
     }
   }, [selectedElement?.id, selectedElement?.type]);
-
-  // Upload handler for individual free image
-  const handleUploadImageFile = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    openRemoverRightAway: boolean = false,
-  ) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        if (evt.target?.result) {
-          const dataUrl = evt.target.result as string;
-          const newId = addImageElement(artwork.id, dataUrl, file.name);
-          setActiveTab("image");
-
-          if (openRemoverRightAway) {
-            openBgRemover(newId, dataUrl, file.name);
-          }
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   return (
     <aside className="editor-sidebar" aria-label="Ferramentas de edição">
@@ -587,23 +565,13 @@ export const BannerSidebar: React.FC<BannerSidebarProps> = ({ artwork }) => {
 
             {/* Direct Upload Button */}
             <div className="space-y-2">
-              <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-amber-500/60 hover:border-amber-400 rounded-xl bg-amber-500/5 hover:bg-amber-500/10 cursor-pointer transition group">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-800 group-hover:scale-110 transition">
-                  <Upload className="w-5 h-5" />
-                </div>
-                <span className="text-xs font-bold text-amber-800 mt-2">
-                  Subir Foto do Meu Computador / Celular
-                </span>
-                <span className="text-[11px] text-stone-600 mt-0.5">
-                  PNG transparente, JPG ou WebP
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleUploadImageFile(e, false)}
-                />
-              </label>
+              <ImageImport
+                label="Adicionar imagem ao editor"
+                onImport={(image) => {
+                  addImageElement(artwork.id, image.url, image.name);
+                  setActiveTab("image");
+                }}
+              />
 
               {/* Quick Catalog Photos Button */}
               <button
@@ -725,30 +693,17 @@ export const BannerSidebar: React.FC<BannerSidebarProps> = ({ artwork }) => {
                       {(selectedElement as ImageCanvasElement).name ||
                         "Foto Selecionada"}
                     </p>
-                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-bold cursor-pointer transition">
-                      <Upload className="w-3 h-3 text-amber-800" />
-                      <span>Trocar Arquivo</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            const reader = new FileReader();
-                            reader.onload = (evt) => {
-                              if (evt.target?.result) {
-                                updateElement(artwork.id, selectedElement.id, {
-                                  url: evt.target.result as string,
-                                  name: file.name,
-                                });
-                              }
-                            };
-                            reader.readAsDataURL(file);
-                          }
-                        }}
-                      />
-                    </label>
+                    <ImageImport
+                      key={selectedElement.id}
+                      compact
+                      label="Substituir imagem selecionada"
+                      onImport={(image) =>
+                        updateElement(artwork.id, selectedElement.id, {
+                          url: image.url,
+                          name: image.name,
+                        })
+                      }
+                    />
                   </div>
                 </div>
 

@@ -10,7 +10,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:editor": "bun tests/editor.smoke.mjs",
-    "test:campaign": "bun tests/campaign.smoke.mjs"
+    "test:campaign": "bun tests/campaign.smoke.mjs",
+    "test:images": "bun tests/images.smoke.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

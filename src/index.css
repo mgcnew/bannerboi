@@ -344,3 +344,22 @@ h1, h2, h3 { font-family: 'Manrope', 'Public Sans', sans-serif; letter-spacing: 
 }
 
 @media (min-width:768px) { .live-preview-section { position:sticky; top:0; z-index:5; } }
+
+.image-import { min-width:0; }
+.image-file-control { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:16px 10px; border:1px dashed #cfceb9; border-radius:7px; background:#fafaf5; color:#656d58; font-size:12px; cursor:pointer; position:relative; }
+.image-file-control:focus-within, .image-import-actions label:focus-within { outline:2px solid #947020; outline-offset:2px; }
+.image-file-control img { width:64px; height:56px; object-fit:contain; }
+.image-import-actions { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+.image-import-actions button, .image-import-actions label { display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:6px 7px; min-height:32px; border:1px solid #deded1; border-radius:5px; font-size:11px; color:#525c46; background:white; cursor:pointer; flex:1; }
+.image-import-actions button:hover, .image-import-actions label:hover { background:#f3f3e9; }
+.image-paste-zone { margin-top:8px; padding:12px; border:1px dashed #ad9e6f; border-radius:5px; background:#fff8e5; color:#685626; font-size:11px; line-height:1.6; }
+.image-url-controls { display:flex; flex-direction:column; gap:7px; margin-top:9px; }
+.image-url-controls input { width:100%; min-width:0; border:1px solid #d8d8cd; border-radius:5px; padding:8px; background:white; font-size:12px; }
+.image-url-controls button { padding:7px 10px; min-height:34px; border-radius:5px; background:#292e27; color:white; font-size:11px; }
+.image-import-error { color:#9b382b; background:#fff2ee; border-radius:5px; padding:8px; font-size:11px; line-height:1.5; margin-top:8px; overflow-wrap:anywhere; }
+.image-import-hint { color:var(--muted); font-size:11px; line-height:1.6; margin-top:8px; }
+.image-import.compact .image-file-control { padding:7px; font-size:10px; }
+.image-import.compact .image-file-control img { width:44px; height:40px; }
+.image-import.compact .image-import-actions { gap:3px; }
+.image-import.compact .image-import-actions button, .image-import.compact .image-import-actions label { padding:5px; font-size:10px; }
+.image-import.compact .image-import-actions svg { display:none; }
