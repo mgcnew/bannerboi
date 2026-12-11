@@ -1,0 +1,6 @@
+{
+  "name": "FaixaPro - Planejador & Editor de Banners de Fachada",
+  "description": "Planejamento inteligente, cronograma de reposição e editor visual para faixas de 8,65m x 0,70m, 8,50m x 0,70m e banners de varejo com exportação gráfica pronta para impressão.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
