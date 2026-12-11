@@ -39,22 +39,22 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
   });
 
   return (
-    <div className="flex-1 flex flex-col overflow-y-auto bg-slate-950 p-4 sm:p-6 lg:p-8 space-y-6 text-slate-100">
+    <div className="flex-1 flex flex-col overflow-y-auto bg-stone-50 p-4 sm:p-6 lg:p-8 space-y-6 text-stone-800">
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
-            <FolderKanban className="w-6 h-6 text-amber-400" />
-            Biblioteca de Artes & Campanhas
+          <h2 className="text-xl font-bold text-stone-900 flex items-center gap-2">
+            <FolderKanban className="w-6 h-6 text-amber-800" />
+            Minhas artes
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-stone-600">
             Gerencie todas as faixas e banners criados, duplique para novas semanas ou envie para impressão
           </p>
         </div>
 
         <button
           onClick={onCreateNewArt}
-          className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-black text-xs font-black rounded-xl transition flex items-center gap-2 shadow-lg"
+          className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-sm"
         >
           <Plus className="w-4 h-4 text-black" />
           <span>Criar Nova Arte</span>
@@ -62,26 +62,26 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-stone-200 p-3 rounded-xl">
         <div className="flex items-center gap-2 flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-slate-400" />
+          <Search className="w-4 h-4 text-stone-600" />
           <input
             type="text"
             placeholder="Buscar por nome da arte ou chamada..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full bg-transparent text-xs text-white placeholder-slate-500 outline-none"
+            className="w-full bg-transparent text-xs text-stone-900 placeholder-slate-500 outline-none"
           />
         </div>
 
         <div className="flex items-center gap-1.5 text-xs">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
+          <Filter className="w-3.5 h-3.5 text-stone-600" />
           <button
             onClick={() => setSelectedFilter('all')}
             className={`px-2.5 py-1 rounded-lg font-semibold transition ${
               selectedFilter === 'all'
                 ? 'bg-amber-500 text-black'
-                : 'text-slate-400 hover:bg-slate-800'
+                : 'text-stone-600 hover:bg-stone-100'
             }`}
           >
             Todos ({artworks.length})
@@ -91,7 +91,7 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
             className={`px-2.5 py-1 rounded-lg font-semibold transition ${
               selectedFilter === 'installed'
                 ? 'bg-amber-500 text-black'
-                : 'text-slate-400 hover:bg-slate-800'
+                : 'text-stone-600 hover:bg-stone-100'
             }`}
           >
             Na Fachada
@@ -101,7 +101,7 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
             className={`px-2.5 py-1 rounded-lg font-semibold transition ${
               selectedFilter === 'planning'
                 ? 'bg-amber-500 text-black'
-                : 'text-slate-400 hover:bg-slate-800'
+                : 'text-stone-600 hover:bg-stone-100'
             }`}
           >
             Rascunhos
@@ -118,29 +118,29 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
           return (
             <div
               key={art.id}
-              className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 flex flex-col justify-between space-y-3 transition shadow-lg group"
+              className="bg-white border border-stone-200 hover:border-stone-300 rounded-xl p-4 flex flex-col justify-between space-y-3 transition shadow-sm group"
             >
               {/* Header Info */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+                  <span className="text-xs font-mono font-bold text-amber-800 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
                     {art.widthMeters.toFixed(2).replace('.', ',')} × {art.heightMeters.toFixed(2).replace('.', ',')}m
                   </span>
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full capitalize ${
                       art.status === 'installed'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        ? 'bg-emerald-500/20 text-emerald-800 border border-emerald-500/30'
                         : art.status === 'sent_to_print'
-                        ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
-                        : 'bg-slate-800 text-slate-400'
+                        ? 'bg-sky-500/20 text-sky-800 border border-sky-500/30'
+                        : 'bg-stone-100 text-stone-600'
                     }`}
                   >
                     {art.status === 'installed' ? 'Ativo na Fachada' : art.status === 'sent_to_print' ? 'Na Gráfica' : 'Em Criação'}
                   </span>
                 </div>
 
-                <h3 className="font-bold text-sm text-white pt-1">{art.title}</h3>
-                <p className="text-[11px] text-slate-400">{loc?.name || 'Local Não Definido'}</p>
+                <h3 className="font-bold text-sm text-stone-900 pt-1">{art.title}</h3>
+                <p className="text-xs text-stone-600">{loc?.name || 'Local Não Definido'}</p>
               </div>
 
               {/* Graphic Mockup Preview */}
@@ -158,10 +158,10 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
                     }}
                     onClick={() => onOpenEditorForArt(art.id)}
                   >
-                    <p className="font-bebas text-lg leading-tight tracking-wider text-slate-900 font-black">
+                    <p className="font-bebas text-lg leading-tight tracking-wider text-slate-900 font-bold">
                       {textEl?.text || art.title}
                     </p>
-                    <div className="mt-2 text-[10px] bg-slate-900/80 px-2.5 py-0.5 rounded-full text-slate-200 font-semibold">
+                    <div className="mt-2 text-[11px] bg-white/80 px-2.5 py-0.5 rounded-full text-stone-800 font-semibold">
                       {prodCount} produto(s) • {imgCount} foto(s)
                     </div>
                   </div>
@@ -169,15 +169,15 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
               })()}
 
               {/* Footer Meta & Actions */}
-              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                <span className="text-[11px] text-slate-500">
+              <div className="pt-2 border-t border-stone-200/80 flex items-center justify-between text-xs">
+                <span className="text-xs text-stone-500">
                   {(art.widthMeters * art.heightMeters).toFixed(2).replace('.', ',')} m²
                 </span>
 
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => duplicateArtwork(art.id)}
-                    className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition"
+                    className="p-1.5 hover:bg-stone-100 text-stone-600 hover:text-stone-900 rounded-lg transition"
                     title="Duplicar arte para reutilizar design"
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -185,7 +185,7 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
 
                   <button
                     onClick={() => onOpenExportModal(art)}
-                    className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-amber-400 rounded-lg transition"
+                    className="p-1.5 hover:bg-stone-100 text-stone-600 hover:text-amber-800 rounded-lg transition"
                     title="Exportar arquivo para impressão"
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -193,7 +193,7 @@ export const ArtworkLibrary: React.FC<ArtworkLibraryProps> = ({
 
                   <button
                     onClick={() => deleteArtwork(art.id)}
-                    className="p-1.5 hover:bg-red-500/20 text-slate-500 hover:text-red-400 rounded-lg transition"
+                    className="p-1.5 hover:bg-red-500/20 text-stone-500 hover:text-red-700 rounded-lg transition"
                     title="Excluir"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

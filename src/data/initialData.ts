@@ -1,3 +1,4 @@
+import { arrangeBanner } from '../utils/bannerLayout';
 import { BannerArtwork, BannerLocation, CanvasElement } from '../types/banner';
 
 export const INITIAL_LOCATIONS: BannerLocation[] = [
@@ -528,3 +529,6 @@ export const INITIAL_ARTWORKS: BannerArtwork[] = [
     },
   },
 ];
+
+// Apply the balanced starter layout only to examples; stored artwork is preserved.
+INITIAL_ARTWORKS.forEach(art => { art.design.elements = arrangeBanner(art); });

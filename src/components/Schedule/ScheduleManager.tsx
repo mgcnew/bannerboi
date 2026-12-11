@@ -100,19 +100,19 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col overflow-y-auto bg-slate-950 p-4 sm:p-6 lg:p-8 space-y-8 text-slate-100">
+    <div className="flex-1 flex flex-col overflow-y-auto bg-stone-50 p-4 sm:p-6 lg:p-8 space-y-8 text-stone-800">
       {/* Top Banner Alert Bar if any banner is overdue or expiring */}
       {artworks.some(a => a.status === 'installed' && calculateDaysRemaining(a.scheduledReplaceDate).status !== 'ok') && (
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400">
+            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-800">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-amber-300 text-sm">
+              <h4 className="font-bold text-amber-800 text-sm">
                 Atenção ao Cronograma de Reposição da Fachada!
               </h4>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-stone-700">
                 Há faixas que atingiram o período limite de campanha e precisam ser substituídas para manter as ofertas atualizadas.
               </p>
             </div>
@@ -127,31 +127,31 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
       )}
 
       {/* SECTION 1: VISUAL STOREFRONT FACADE INTERACTIVE MOCKUP */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <Store className="w-5 h-5 text-amber-400" />
+            <h2 className="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-2">
+              <Store className="w-5 h-5 text-amber-800" />
               Visão Geral da Fachada & Pontos de Exibição
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-stone-600">
               Monitore em tempo real as 2 faixas frontais e os banners verticais instalados na sua loja
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400">Ciclos de reposição configurados:</span>
-            <span className="text-xs font-bold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+            <span className="text-xs text-stone-600">Ciclos de reposição configurados:</span>
+            <span className="text-xs font-bold text-amber-800 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
               Faixas: 15 dias • Banners: 30 dias
             </span>
           </div>
         </div>
 
         {/* Illustrated Storefront Facade */}
-        <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-4 sm:p-6 space-y-4">
+        <div className="bg-stone-50/80 border border-stone-200 rounded-xl p-4 sm:p-6 space-y-4">
           {/* Store Roof / Header Structure */}
-          <div className="h-6 bg-slate-800 rounded-t-lg border-b-2 border-amber-500 flex items-center justify-center">
-            <span className="text-[11px] font-black tracking-widest text-slate-400 uppercase">
+          <div className="h-6 bg-stone-100 rounded-t-lg border-b-2 border-amber-500 flex items-center justify-center">
+            <span className="text-xs font-bold tracking-widest text-stone-600 uppercase">
               ESTRUTURA DECORATIVA DA FACHADA
             </span>
           </div>
@@ -168,16 +168,16 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                 onClick={() => setSelectedLocationId('faixa-1')}
                 className={`p-3.5 rounded-xl border-2 transition cursor-pointer relative overflow-hidden group ${
                   selectedLocationId === 'faixa-1'
-                    ? 'border-amber-400 bg-slate-900 shadow-xl ring-2 ring-amber-400/20'
-                    : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                    ? 'border-amber-400 bg-white shadow-xl ring-2 ring-amber-400/20'
+                    : 'border-stone-200 bg-white/60 hover:border-stone-300'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-amber-500 text-black font-black text-[11px] uppercase tracking-wider">
+                    <span className="px-2 py-0.5 rounded bg-amber-500 text-black font-bold text-xs uppercase tracking-wider">
                       {loc1.name} (8,65m × 0,70m)
                     </span>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-stone-600">
                       Área: <strong>6,06 m²</strong> • Acabamento com ilhós a cada 50cm
                     </span>
                   </div>
@@ -186,10 +186,10 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                     <span
                       className={`text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
                         statusInfo.status === 'overdue'
-                          ? 'bg-red-500/20 text-red-400 border border-red-500/40'
+                          ? 'bg-red-500/20 text-red-700 border border-red-500/40'
                           : statusInfo.status === 'warning'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                          : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                          ? 'bg-amber-500/20 text-amber-800 border border-amber-500/40'
+                          : 'bg-emerald-500/20 text-emerald-700 border border-emerald-500/40'
                       }`}
                     >
                       <Clock className="w-3 h-3" />
@@ -204,21 +204,21 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                   style={{ backgroundColor: summary1.bg }}
                 >
                   <div className="flex items-center gap-3 z-10">
-                    <div className="w-8 h-8 rounded bg-red-600 text-white font-black text-xs flex items-center justify-center shadow">
+                    <div className="w-8 h-8 rounded bg-red-600 text-white font-bold text-xs flex items-center justify-center shadow">
                       ★
                     </div>
                     <div>
-                      <p className="font-bebas text-lg sm:text-xl tracking-wider leading-none text-slate-900 font-black">
+                      <p className="font-bebas text-lg sm:text-xl tracking-wider leading-none text-slate-900 font-bold">
                         {summary1.title}
                       </p>
-                      <p className="text-[10px] text-red-600 font-bold uppercase tracking-wide">
+                      <p className="text-[11px] text-red-600 font-bold uppercase tracking-wide">
                         {summary1.subtitle}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 z-10">
-                    <span className="text-[11px] bg-slate-900/80 text-white px-2.5 py-1 rounded backdrop-blur-xs font-mono font-bold">
+                    <span className="text-xs bg-white/80 text-stone-900 px-2.5 py-1 rounded backdrop-blur-xs font-mono font-bold">
                       {summary1.productCount} produto(s)
                     </span>
                     <button
@@ -249,16 +249,16 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                 onClick={() => setSelectedLocationId('faixa-2')}
                 className={`p-3.5 rounded-xl border-2 transition cursor-pointer relative overflow-hidden group ${
                   selectedLocationId === 'faixa-2'
-                    ? 'border-emerald-400 bg-slate-900 shadow-xl ring-2 ring-emerald-400/20'
-                    : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                    ? 'border-emerald-400 bg-white shadow-xl ring-2 ring-emerald-400/20'
+                    : 'border-stone-200 bg-white/60 hover:border-stone-300'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-emerald-500 text-black font-black text-[11px] uppercase tracking-wider">
+                    <span className="px-2 py-0.5 rounded bg-emerald-500 text-black font-bold text-xs uppercase tracking-wider">
                       {loc2.name} (8,50m × 0,70m)
                     </span>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-stone-600">
                       Área: <strong>5,95 m²</strong> • Acabamento com ilhós a cada 50cm
                     </span>
                   </div>
@@ -267,10 +267,10 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                     <span
                       className={`text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
                         statusInfo.status === 'overdue'
-                          ? 'bg-red-500/20 text-red-400 border border-red-500/40'
+                          ? 'bg-red-500/20 text-red-700 border border-red-500/40'
                           : statusInfo.status === 'warning'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse'
-                          : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                          ? 'bg-amber-500/20 text-amber-800 border border-amber-500/40 '
+                          : 'bg-emerald-500/20 text-emerald-700 border border-emerald-500/40'
                       }`}
                     >
                       <Clock className="w-3 h-3" />
@@ -285,21 +285,21 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                   style={{ backgroundColor: summary2.bg }}
                 >
                   <div className="flex items-center gap-3 z-10">
-                    <div className="w-8 h-8 rounded bg-emerald-600 text-white font-black text-xs flex items-center justify-center shadow">
+                    <div className="w-8 h-8 rounded bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shadow">
                       ★
                     </div>
                     <div>
-                      <p className="font-bebas text-lg sm:text-xl tracking-wider leading-none text-slate-900 font-black">
+                      <p className="font-bebas text-lg sm:text-xl tracking-wider leading-none text-slate-900 font-bold">
                         {summary2.title}
                       </p>
-                      <p className="text-[10px] text-emerald-700 font-bold uppercase tracking-wide">
+                      <p className="text-[11px] text-emerald-700 font-bold uppercase tracking-wide">
                         {summary2.subtitle}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 z-10">
-                    <span className="text-[11px] bg-slate-900/80 text-white px-2.5 py-1 rounded backdrop-blur-xs font-mono font-bold">
+                    <span className="text-xs bg-white/80 text-stone-900 px-2.5 py-1 rounded backdrop-blur-xs font-mono font-bold">
                       {summary2.productCount} produto(s)
                     </span>
                     <button
@@ -333,32 +333,32 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                   onClick={() => setSelectedLocationId(locV1.id)}
                   className={`p-3 rounded-xl border-2 transition cursor-pointer flex flex-col justify-between ${
                     selectedLocationId === locV1.id
-                      ? 'border-blue-400 bg-slate-900 shadow'
-                      : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                      ? 'border-blue-400 bg-white shadow'
+                      : 'border-stone-200 bg-white/60 hover:border-stone-300'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[11px] font-bold text-blue-300 uppercase">
+                      <span className="text-xs font-bold text-blue-800 uppercase">
                         {locV1.name} (0,80m × 1,00m)
                       </span>
                       {statusV1 && (
-                        <span className="text-[10px] text-slate-400 font-semibold">
+                        <span className="text-[11px] text-stone-600 font-semibold">
                           {statusV1.text}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-400 mb-2">Totem / Coluna Entrada</p>
+                    <p className="text-xs text-stone-600 mb-2">Totem / Coluna Entrada</p>
                   </div>
 
                   <div
                     className="h-28 rounded-lg flex flex-col items-center justify-center p-2 text-center border border-slate-300 relative"
                     style={{ backgroundColor: summaryV1.bg }}
                   >
-                    <p className="font-bebas text-base leading-tight text-slate-900 font-black">
+                    <p className="font-bebas text-base leading-tight text-slate-900 font-bold">
                       {summaryV1.title}
                     </p>
-                    <p className="text-[10px] text-blue-700 font-bold mt-1">
+                    <p className="text-[11px] text-blue-700 font-bold mt-1">
                       {summaryV1.subtitle}
                     </p>
                   </div>
@@ -368,7 +368,7 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                       e.stopPropagation();
                       if (artV1) onOpenEditorForArt(artV1.id);
                     }}
-                    className="mt-2 w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 rounded-lg transition"
+                    className="mt-2 w-full py-1.5 bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-800 rounded-lg transition"
                   >
                     Editar Banner
                   </button>
@@ -377,10 +377,10 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
             })()}
 
             {/* Store Central Entrance Simulation */}
-            <div className="border border-dashed border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center text-center bg-slate-900/30">
+            <div className="border border-dashed border-stone-200 rounded-xl p-4 flex flex-col items-center justify-center text-center bg-white/30">
               <Building className="w-8 h-8 text-slate-600 mb-2" />
-              <p className="text-xs font-bold text-slate-300">PORTAS DE ACESSO DA LOJA</p>
-              <p className="text-[11px] text-slate-500 mt-1 max-w-xs">
+              <p className="text-xs font-bold text-stone-700">PORTAS DE ACESSO DA LOJA</p>
+              <p className="text-xs text-stone-500 mt-1 max-w-xs">
                 As faixas de 8,65m e 8,50m ficam posicionadas imediatamente acima da entrada para captar a atenção do tráfego na rua.
               </p>
             </div>
@@ -398,32 +398,32 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                   onClick={() => setSelectedLocationId(locV2.id)}
                   className={`p-3 rounded-xl border-2 transition cursor-pointer flex flex-col justify-between ${
                     selectedLocationId === locV2.id
-                      ? 'border-purple-400 bg-slate-900 shadow'
-                      : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                      ? 'border-purple-400 bg-white shadow'
+                      : 'border-stone-200 bg-white/60 hover:border-stone-300'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[11px] font-bold text-purple-300 uppercase">
+                      <span className="text-xs font-bold text-purple-800 uppercase">
                         {locV2.name} (0,80m × 1,00m)
                       </span>
                       {statusV2 && (
-                        <span className="text-[10px] text-slate-400 font-semibold">
+                        <span className="text-[11px] text-stone-600 font-semibold">
                           {statusV2.text}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-400 mb-2">Vitrine / Calçada</p>
+                    <p className="text-xs text-stone-600 mb-2">Vitrine / Calçada</p>
                   </div>
 
                   <div
                     className="h-28 rounded-lg flex flex-col items-center justify-center p-2 text-center border border-slate-300 relative"
                     style={{ backgroundColor: summaryV2.bg }}
                   >
-                    <p className="font-bebas text-base leading-tight text-slate-900 font-black">
+                    <p className="font-bebas text-base leading-tight text-slate-900 font-bold">
                       {summaryV2.title}
                     </p>
-                    <p className="text-[10px] text-orange-700 font-bold mt-1">
+                    <p className="text-[11px] text-orange-700 font-bold mt-1">
                       {summaryV2.subtitle}
                     </p>
                   </div>
@@ -433,7 +433,7 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                       e.stopPropagation();
                       if (artV2) onOpenEditorForArt(artV2.id);
                     }}
-                    className="mt-2 w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 rounded-lg transition"
+                    className="mt-2 w-full py-1.5 bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-800 rounded-lg transition"
                   >
                     Editar Banner
                   </button>
@@ -447,35 +447,35 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
       {/* SECTION 2: REPLACEMENT AUTOMATION & SCHEDULE DETAILS */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Selected Location Action Center */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="bg-white border border-stone-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-stone-200">
             <div>
-              <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
+              <span className="text-[11px] font-mono text-stone-600 uppercase tracking-wider block">
                 Local Selecionado:
               </span>
-              <h3 className="font-bold text-base text-white">{selectedLocation.name}</h3>
+              <h3 className="font-bold text-base text-stone-900">{selectedLocation.name}</h3>
             </div>
-            <span className="px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold">
+            <span className="px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-800 font-mono text-xs font-bold">
               {selectedLocation.widthMeters.toFixed(2).replace('.', ',')} × {selectedLocation.heightMeters.toFixed(2).replace('.', ',')}m
             </span>
           </div>
 
-          <div className="space-y-2.5 text-xs text-slate-300">
-            <div className="flex justify-between py-1 border-b border-slate-800/60">
-              <span className="text-slate-400">Ciclo de Reposição Automática:</span>
-              <strong className="text-white">{selectedLocation.replacementCycleDays} dias</strong>
+          <div className="space-y-2.5 text-xs text-stone-700">
+            <div className="flex justify-between py-1 border-b border-stone-200/60">
+              <span className="text-stone-600">Ciclo de Reposição Automática:</span>
+              <strong className="text-stone-900">{selectedLocation.replacementCycleDays} dias</strong>
             </div>
 
-            <div className="flex justify-between py-1 border-b border-slate-800/60">
-              <span className="text-slate-400">Metragem Quadrada da Lona:</span>
-              <strong className="text-white">
+            <div className="flex justify-between py-1 border-b border-stone-200/60">
+              <span className="text-stone-600">Metragem Quadrada da Lona:</span>
+              <strong className="text-stone-900">
                 {(selectedLocation.widthMeters * selectedLocation.heightMeters).toFixed(2).replace('.', ',')} m²
               </strong>
             </div>
 
-            <div className="flex justify-between py-1 border-b border-slate-800/60">
-              <span className="text-slate-400">Fixação recomendada:</span>
-              <strong className="text-emerald-400">Ilhós metálico a cada 50cm</strong>
+            <div className="flex justify-between py-1 border-b border-stone-200/60">
+              <span className="text-stone-600">Fixação recomendada:</span>
+              <strong className="text-emerald-700">Ilhós metálico a cada 50cm</strong>
             </div>
           </div>
 
@@ -485,20 +485,20 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
             const statusInfo = activeArt ? calculateDaysRemaining(activeArt.scheduledReplaceDate) : null;
 
             return (
-              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-xl space-y-2">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">
+              <div className="p-3.5 bg-stone-50/70 border border-stone-200 rounded-xl space-y-2">
+                <span className="text-xs font-bold text-stone-600 uppercase tracking-wide block">
                   Arte em Exibição Atualmente:
                 </span>
                 {activeArt ? (
                   <>
-                    <p className="text-sm font-bold text-white">{activeArt.title}</p>
+                    <p className="text-sm font-bold text-stone-900">{activeArt.title}</p>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="text-slate-400">Instalada em:</span>
-                      <span className="text-slate-200 font-mono">{activeArt.installedDate || 'Recente'}</span>
+                      <span className="text-stone-600">Instalada em:</span>
+                      <span className="text-stone-800 font-mono">{activeArt.installedDate || 'Recente'}</span>
                     </div>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="text-slate-400">Data Limite de Troca:</span>
-                      <span className="text-amber-400 font-mono font-bold">
+                      <span className="text-stone-600">Data Limite de Troca:</span>
+                      <span className="text-amber-800 font-mono font-bold">
                         {activeArt.scheduledReplaceDate || 'A definir'}
                       </span>
                     </div>
@@ -506,7 +506,7 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                     <div className="pt-2 flex gap-2">
                       <button
                         onClick={() => onOpenEditorForArt(activeArt.id)}
-                        className="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition"
+                        className="flex-1 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold rounded-lg transition"
                       >
                         Abrir no Editor
                       </button>
@@ -520,7 +520,7 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                     </div>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-500">Nenhuma arte ativa no momento.</p>
+                  <p className="text-xs text-stone-500">Nenhuma arte ativa no momento.</p>
                 )}
               </div>
             );
@@ -530,7 +530,7 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
           <div className="space-y-2 pt-2">
             <button
               onClick={() => setShowSwapModalForLoc(selectedLocation)}
-              className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-black text-xs font-black rounded-xl transition flex items-center justify-center gap-2 shadow-lg"
+              className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
             >
               <RotateCw className="w-4 h-4 text-black" />
               <span>Agendar Nova Troca de Faixa</span>
@@ -538,40 +538,40 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
 
             <button
               onClick={() => onCreateNewArtForLocation(selectedLocation.id)}
-              className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 border border-slate-700"
+              className="w-full py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 border border-stone-300"
             >
-              <Plus className="w-4 h-4 text-amber-400" />
+              <Plus className="w-4 h-4 text-amber-800" />
               <span>Criar Nova Arte do Zero ({selectedLocation.widthMeters.toFixed(2).replace('.', ',')}m)</span>
             </button>
           </div>
         </div>
 
         {/* Pipeline & Production Stages for All Banners */}
-        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="lg:col-span-2 bg-white border border-stone-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-stone-200">
             <div>
-              <h3 className="font-bold text-base text-white flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-emerald-400" />
+              <h3 className="font-bold text-base text-stone-900 flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-emerald-700" />
                 Pipeline de Produção & Troca de Banners
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-stone-600">
                 Acompanhe o status de cada arte desde o rascunho até a instalação na fachada
               </p>
             </div>
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs font-mono text-stone-600">
               {artworks.length} artes cadastradas
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {/* Column 1: Planejadas / Rascunhos */}
-            <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 flex flex-col space-y-2">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-slate-400" />
+            <div className="bg-stone-50/60 border border-stone-200/80 rounded-xl p-3 flex flex-col space-y-2">
+              <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+                <span className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-stone-600" />
                   1. Em Planejamento
                 </span>
-                <span className="text-xs font-mono px-1.5 py-0.2 bg-slate-800 rounded text-slate-400">
+                <span className="text-xs font-mono px-1.5 py-0.2 bg-stone-100 rounded text-stone-600">
                   {pipeline.planning.length}
                 </span>
               </div>
@@ -581,32 +581,32 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                   <div
                     key={art.id}
                     onClick={() => onOpenEditorForArt(art.id)}
-                    className="p-2.5 bg-slate-900 border border-slate-800 hover:border-slate-600 rounded-lg cursor-pointer transition text-xs space-y-1"
+                    className="p-2.5 bg-white border border-stone-200 hover:border-stone-300 rounded-lg cursor-pointer transition text-xs space-y-1"
                   >
-                    <p className="font-bold text-white truncate">{art.title}</p>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="font-bold text-stone-900 truncate">{art.title}</p>
+                    <p className="text-[11px] text-stone-600">
                       {art.widthMeters.toFixed(2).replace('.', ',')} × {art.heightMeters.toFixed(2).replace('.', ',')}m
                     </p>
-                    <div className="pt-1 flex items-center justify-between text-[10px] text-amber-400 font-semibold">
+                    <div className="pt-1 flex items-center justify-between text-[11px] text-amber-800 font-semibold">
                       <span>Editar design</span>
                       <ChevronRight className="w-3 h-3" />
                     </div>
                   </div>
                 ))}
                 {pipeline.planning.length === 0 && (
-                  <p className="text-[11px] text-slate-500 py-4 text-center">Nenhuma arte em rascunho.</p>
+                  <p className="text-xs text-stone-500 py-4 text-center">Nenhuma arte em rascunho.</p>
                 )}
               </div>
             </div>
 
             {/* Column 2: Na Gráfica / Pronta p/ Imprimir */}
-            <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 flex flex-col space-y-2">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                <span className="text-xs font-bold text-sky-300 flex items-center gap-1.5">
-                  <Printer className="w-3.5 h-3.5 text-sky-400" />
+            <div className="bg-stone-50/60 border border-stone-200/80 rounded-xl p-3 flex flex-col space-y-2">
+              <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+                <span className="text-xs font-bold text-sky-800 flex items-center gap-1.5">
+                  <Printer className="w-3.5 h-3.5 text-sky-700" />
                   2. Gráfica / Impressão
                 </span>
-                <span className="text-xs font-mono px-1.5 py-0.2 bg-sky-950 text-sky-400 rounded">
+                <span className="text-xs font-mono px-1.5 py-0.2 bg-sky-50 text-sky-700 rounded">
                   {pipeline.sent_to_print.length + pipeline.ready_to_install.length}
                 </span>
               </div>
@@ -615,39 +615,39 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                 {[...pipeline.sent_to_print, ...pipeline.ready_to_install].map(art => (
                   <div
                     key={art.id}
-                    className="p-2.5 bg-slate-900 border border-slate-800 rounded-lg text-xs space-y-1.5"
+                    className="p-2.5 bg-white border border-stone-200 rounded-lg text-xs space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-white truncate">{art.title}</span>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">
+                      <span className="font-bold text-stone-900 truncate">{art.title}</span>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-800 font-bold uppercase">
                         {art.status === 'sent_to_print' ? 'Na Gráfica' : 'Recebido'}
                       </span>
                     </div>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[11px] text-stone-600">
                       {art.printShopName || 'Gráfica Master'} • R$ {art.printCost ? art.printCost.toFixed(2) : '--'}
                     </p>
                     <button
                       onClick={() => markAsInstalled(art.id, art.locationId)}
-                      className="w-full py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-[10px] transition"
+                      className="w-full py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-[11px] transition"
                     >
                       ✓ Marcar como Instalado na Loja
                     </button>
                   </div>
                 ))}
                 {pipeline.sent_to_print.length === 0 && pipeline.ready_to_install.length === 0 && (
-                  <p className="text-[11px] text-slate-500 py-4 text-center">Nenhum pedido em produção.</p>
+                  <p className="text-xs text-stone-500 py-4 text-center">Nenhum pedido em produção.</p>
                 )}
               </div>
             </div>
 
             {/* Column 3: Instaladas na Fachada (Ativas) */}
-            <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 flex flex-col space-y-2">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="bg-stone-50/60 border border-stone-200/80 rounded-xl p-3 flex flex-col space-y-2">
+              <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+                <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                   3. Ativas na Fachada
                 </span>
-                <span className="text-xs font-mono px-1.5 py-0.2 bg-emerald-950 text-emerald-400 rounded">
+                <span className="text-xs font-mono px-1.5 py-0.2 bg-emerald-950 text-emerald-700 rounded">
                   {pipeline.installed.length}
                 </span>
               </div>
@@ -658,21 +658,21 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                   return (
                     <div
                       key={art.id}
-                      className="p-2.5 bg-slate-900 border border-slate-800 rounded-lg text-xs space-y-1.5"
+                      className="p-2.5 bg-white border border-stone-200 rounded-lg text-xs space-y-1.5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-white truncate">{art.title}</span>
+                        <span className="font-bold text-stone-900 truncate">{art.title}</span>
                       </div>
-                      <p className="text-[10px] text-slate-400 font-mono">
+                      <p className="text-[11px] text-stone-600 font-mono">
                         {locations.find(l => l.id === art.locationId)?.name}
                       </p>
                       <div
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded flex items-center justify-between ${
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded flex items-center justify-between ${
                           rem.status === 'overdue'
-                            ? 'bg-red-500/20 text-red-400'
+                            ? 'bg-red-500/20 text-red-700'
                             : rem.status === 'warning'
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-emerald-500/20 text-emerald-400'
+                            ? 'bg-amber-500/20 text-amber-800'
+                            : 'bg-emerald-500/20 text-emerald-700'
                         }`}
                       >
                         <span>{rem.text}</span>
@@ -680,13 +680,13 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                       <div className="flex gap-1 pt-1">
                         <button
                           onClick={() => onOpenEditorForArt(art.id)}
-                          className="flex-1 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px] font-semibold"
+                          className="flex-1 py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[11px] font-semibold"
                         >
                           Ver Arte
                         </button>
                         <button
                           onClick={() => onOpenExportModal(art)}
-                          className="px-2 py-1 bg-amber-500 hover:bg-amber-400 text-black rounded text-[10px] font-bold"
+                          className="px-2 py-1 bg-amber-500 hover:bg-amber-400 text-black rounded text-[11px] font-bold"
                           title="Exportar arquivo para reimpressão"
                         >
                           <Printer className="w-3 h-3" />
@@ -703,26 +703,26 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
 
       {/* SWAP / REPLACEMENT MODAL */}
       {showSwapModalForLoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/45 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white border border-stone-200 rounded-xl w-full max-w-xl p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200">
               <div>
-                <h3 className="font-bold text-base text-white">
+                <h3 className="font-bold text-base text-stone-900">
                   Realizar Troca Periódica da Faixa
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-stone-600">
                   {showSwapModalForLoc.name} ({showSwapModalForLoc.widthMeters.toFixed(2).replace('.', ',')} × {showSwapModalForLoc.heightMeters.toFixed(2).replace('.', ',')}m)
                 </p>
               </div>
               <button
                 onClick={() => setShowSwapModalForLoc(null)}
-                className="text-slate-400 hover:text-white text-xs font-bold px-2 py-1 bg-slate-800 rounded"
+                className="text-stone-600 hover:text-stone-900 text-xs font-bold px-2 py-1 bg-stone-100 rounded"
               >
                 Cancelar
               </button>
             </div>
 
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-stone-700">
               Ao selecionar uma nova arte abaixo para substituir a atual, o sistema define a data de instalação como <strong>HOJE</strong> e agenda automaticamente a data de troca para <strong>daqui a {showSwapModalForLoc.replacementCycleDays} dias</strong>.
             </p>
 
@@ -736,11 +736,11 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                       markAsInstalled(art.id, showSwapModalForLoc.id);
                       setShowSwapModalForLoc(null);
                     }}
-                    className="p-3 bg-slate-950/70 border border-slate-800 hover:border-amber-400 rounded-xl cursor-pointer transition flex items-center justify-between group"
+                    className="p-3 bg-stone-50/70 border border-stone-200 hover:border-amber-400 rounded-xl cursor-pointer transition flex items-center justify-between group"
                   >
                     <div>
-                      <p className="text-xs font-bold text-white group-hover:text-amber-300">{art.title}</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-xs font-bold text-stone-900 group-hover:text-amber-800">{art.title}</p>
+                      <p className="text-xs text-stone-600">
                         {art.design.elements?.length || 0} elementos • Status: {art.status}
                       </p>
                     </div>
@@ -751,17 +751,17 @@ export const ScheduleManager: React.FC<ScheduleManagerProps> = ({
                 ))}
             </div>
 
-            <div className="pt-2 border-t border-slate-800 flex justify-between items-center">
-              <span className="text-xs text-slate-400">Prefere criar uma arte nova?</span>
+            <div className="pt-2 border-t border-stone-200 flex justify-between items-center">
+              <span className="text-xs text-stone-600">Prefere criar uma arte nova?</span>
               <button
                 onClick={() => {
                   const newArt = createNewArtwork(showSwapModalForLoc.id);
                   setShowSwapModalForLoc(null);
                   onOpenEditorForArt(newArt.id);
                 }}
-                className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-lg transition flex items-center gap-1.5"
+                className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-lg transition flex items-center gap-1.5"
               >
-                <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                <Plus className="w-3.5 h-3.5 text-emerald-700" />
                 <span>Criar Nova Campanha</span>
               </button>
             </div>

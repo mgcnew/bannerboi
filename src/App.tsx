@@ -20,15 +20,13 @@ const MainApp: React.FC = () => {
     activeArtwork,
     setActiveArtworkId,
     createNewArtwork,
-    locations,
+    artworks,
     bgRemoverTarget,
     closeBgRemover,
     applyBgRemoverResult,
   } = useBanners();
 
   const [currentTab, setCurrentTab] = useState<'editor' | 'schedule' | 'library' | 'calculator'>('editor');
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
-  const [selectedSection, setSelectedSection] = useState<'logo' | 'headline' | 'product' | 'background'>('product');
   const [exportModalArt, setExportModalArt] = useState<BannerArtwork | null>(null);
 
   const handleOpenEditorForArt = (artId: string) => {
@@ -47,7 +45,7 @@ const MainApp: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 font-sans text-slate-100">
+    <div className="app-shell">
       {/* Top Main Navigation Header */}
       <Header
         currentTab={currentTab}
@@ -56,15 +54,25 @@ const MainApp: React.FC = () => {
       />
 
       {/* Main Body View */}
-      <main className="flex-1 flex overflow-hidden">
+      <main id="main-content" tabIndex={-1} className="main-content">
         {currentTab === 'editor' && activeArtwork && (
-          <div className="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+          <section className="editor-page" aria-label="Editor de banner">
+            <div className="workspace-heading">
+              <div><p className="eyebrow">ESTÚDIO DE CRIAÇÃO</p><h1>Seu próximo destaque começa aqui.</h1><p>Prepare a arte da sua loja e acompanhe cada detalhe antes de imprimir.</p></div>
+              <label className="artwork-selector"><span>Arte em edição</span>
+                <select value={activeArtwork.id} onChange={e => { setActiveArtworkId(e.target.value); }}>
+                  {artworks.map(art => <option key={art.id} value={art.id}>{art.title}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="editor-workspace">
             {/* Visual Canvas Area with Free Drag & Drop */}
             <BannerCanvas artwork={activeArtwork} />
 
             {/* Sidebar Controls */}
             <BannerSidebar artwork={activeArtwork} />
-          </div>
+            </div>
+          </section>
         )}
 
         {currentTab === 'schedule' && (

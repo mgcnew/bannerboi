@@ -1,587 +1,847 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { BannerArtwork, CanvasElement, TextCanvasElement, ImageCanvasElement, ProductCanvasElement } from '../../types/banner';
-import { useBanners } from '../../context/BannerContext';
-import { renderBannerToCanvas } from '../../utils/canvasRenderer';
+import React, { useEffect, useRef, useState } from "react";
+import { BannerArtwork, CanvasElement } from "../../types/banner";
+import { useBanners } from "../../context/BannerContext";
+import { renderBannerToCanvas } from "../../utils/canvasRenderer";
+import {
+  prepareArtworkAssets,
+  cachedImageAspect,
+} from "../../utils/canvasAssets";
+import {
+  containsPoint,
+  elementLabel,
+  ElementLayout,
+  getElementLayout,
+  referenceWidth,
+} from "../../utils/elementGeometry";
 import {
   ZoomIn,
   ZoomOut,
   Maximize2,
-  MoveHorizontal,
-  Trash2,
+  Undo2,
+  Redo2,
   Copy,
-  Plus,
-  Minus,
-  Move,
-  Type,
-  Check,
-  Wand2,
+  Trash2,
+  LayoutTemplate,
+  Magnet,
   Split,
-  Eye,
-  Sliders,
-} from 'lucide-react';
+  Wand2,
+  AlignCenter,
+  AlignVerticalJustifyCenter,
+} from "lucide-react";
 
-interface BannerCanvasProps {
-  artwork: BannerArtwork;
-}
+type Gesture = {
+  pointer: number;
+  mode: "move" | "resize";
+  element: CanvasElement;
+  layout: ElementLayout;
+  startX: number;
+  startY: number;
+  anchorX: number;
+  anchorY: number;
+  vectorX: number;
+  vectorY: number;
+};
+const tool = "canvas-tool";
 
-export const BannerCanvas: React.FC<BannerCanvasProps> = ({ artwork }) => {
+export const BannerCanvas: React.FC<{ artwork: BannerArtwork }> = ({
+  artwork,
+}) => {
   const {
     activeElementId,
     setActiveElementId,
-    moveElementPosition,
     updateElement,
+    updateArtworkDesign,
     removeElement,
     duplicateElement,
-    addTextElement,
-    openBgRemover,
+    realignElements,
+    undoDesign,
+    redoDesign,
+    canUndo,
+    canRedo,
     separateProductIntoElements,
+    openBgRemover,
   } = useBanners();
-
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-
-  const [containerSize, setContainerSize] = useState({ width: 1200, height: 600 });
-  const [zoomMultiplier, setZoomMultiplier] = useState<number>(1.0); // 1.0 = Fit whole banner to viewport
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState<{ xPct: number; yPct: number }>({ xPct: 0, yPct: 0 });
-  const [isResizing, setIsResizing] = useState(false);
-  const [resizeStart, setResizeStart] = useState<{ startX: number; startScale: number }>({ startX: 0, startScale: 1 });
-
-  const isWideFaixa = artwork.widthMeters > 3;
-  const elements = artwork.design.elements || [];
-  const selectedElement = elements.find(el => el.id === activeElementId);
-
-  const aspect = artwork.widthMeters / artwork.heightMeters;
-
-  // Robust container size tracking using ResizeObserver
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const observer = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        if (width > 0 && height > 0) {
-          setContainerSize({ width: Math.floor(width), height: Math.floor(height) });
+  const viewport = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const measure = useRef<CanvasRenderingContext2D | null>(null);
+  const gesture = useRef<Gesture | null>(null);
+  const draftRef = useRef<CanvasElement | null>(null);
+  const frame = useRef(0);
+  const [draft, setDraft] = useState<CanvasElement | null>(null);
+  const [size, setSize] = useState({ width: 1000, height: 500 });
+  const [zoom, setZoom] = useState(1);
+  const [assetsVersion, setAssetsVersion] = useState(0);
+  const [snapping, setSnapping] = useState(true);
+  const [guides, setGuides] = useState<{ x?: number; y?: number }>({});
+  const [editing, setEditing] = useState<{ id: string; value: string } | null>(
+    null,
+  );
+  const editingCancelled = useRef(false);
+  const [spaceDown, setSpaceDown] = useState(false);
+  const pan = useRef<{
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    pointer: number;
+  } | null>(null);
+  const width = referenceWidth(artwork);
+  const height = (width * artwork.heightMeters) / artwork.widthMeters;
+  const displayWidth =
+    Math.max(
+      100,
+      Math.min(size.width - 72, ((size.height - 100) * width) / height),
+    ) * zoom;
+  const displayHeight = (displayWidth * height) / width;
+  const displayRatio = displayWidth / width;
+  const sourceElements = artwork.design.elements;
+  const elements = sourceElements.map((el) => {
+    if (!draft) return el;
+    if (el.id === draft.id) return draft;
+    const original = sourceElements.find((e) => e.id === draft.id);
+    return gesture.current?.mode === "move" &&
+      draft.groupId &&
+      el.groupId === draft.groupId &&
+      original
+      ? {
+          ...el,
+          xPct: el.xPct + draft.xPct - original.xPct,
+          yPct: el.yPct + draft.yPct - original.yPct,
         }
-      }
-    });
+      : el;
+  });
+  const selected = elements.find((el) => el.id === activeElementId);
+  const layoutOf = (el: CanvasElement) =>
+    measure.current
+      ? getElementLayout(
+          measure.current,
+          artwork,
+          el,
+          width,
+          el.type === "image" ? cachedImageAspect(el.url) : 1,
+        )
+      : null;
+  const selectedLayout = selected && layoutOf(selected);
 
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
+  useEffect(() => {
+    measure.current = document.createElement("canvas").getContext("2d");
+    const observer = new ResizeObserver(([entry]) =>
+      setSize({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      }),
+    );
+    if (viewport.current) observer.observe(viewport.current);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame.current);
+    };
   }, []);
 
-  // Compute base display dimensions so the entire banner fits and centers with breathing room
-  const paddingX = 64;
-  const paddingY = 88;
-  const availableW = Math.max(300, containerSize.width - paddingX);
-  const availableH = Math.max(140, containerSize.height - paddingY);
-
-  let baseFitWidth = availableW;
-  let baseFitHeight = baseFitWidth / aspect;
-
-  if (baseFitHeight > availableH) {
-    baseFitHeight = availableH;
-    baseFitWidth = baseFitHeight * aspect;
-  }
-
-  // Multiply by zoom (1.0 fits 100% of the banner in the screen)
-  const displayWidth = Math.max(200, Math.round(baseFitWidth * zoomMultiplier));
-  const displayHeight = Math.max(30, Math.round(baseFitHeight * zoomMultiplier));
-
-  // Render high-res canvas
   useEffect(() => {
-    let isCancelled = false;
-    const render = async () => {
-      if (!canvasRef.current) return;
-      const bufferWidth = isWideFaixa ? 3400 : 1600;
-      await renderBannerToCanvas({
-        canvas: canvasRef.current,
-        artwork,
-        targetWidthPx: bufferWidth,
-        showBleedMarks: artwork.design.showBleedGuide,
-        showGrommets: artwork.design.showGrommetsGuide,
-        isHighResExport: false,
-      });
+    const el = viewport.current;
+    if (!el) return;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      setZoom((value) =>
+        Math.max(0.35, Math.min(5, value * Math.exp(-event.deltaY * 0.002))),
+      );
     };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
 
-    render();
+  useEffect(() => {
+    let cancelled = false;
+    prepareArtworkAssets(artwork, () => {
+      if (!cancelled) setAssetsVersion((v) => v + 1);
+    });
     return () => {
-      isCancelled = true;
+      cancelled = true;
     };
-  }, [artwork, isWideFaixa]);
+  }, [artwork]);
 
-  // Hit test on canvas click to focus/select element under cursor
-  const handleCanvasAreaMouseDown = (e: React.MouseEvent) => {
-    if (!wrapperRef.current) return;
+  useEffect(() => {
+    gesture.current = null;
+    draftRef.current = null;
+    setDraft(null);
+    setEditing(null);
+    setZoom(1);
+    setGuides({});
+    setActiveElementId(null);
+  }, [artwork.id]);
 
-    const rect = wrapperRef.current.getBoundingClientRect();
-    const clickXPct = ((e.clientX - rect.left) / rect.width) * 100;
-    const clickYPct = ((e.clientY - rect.top) / rect.height) * 100;
+  useEffect(() => {
+    let cancelled = false;
+    const buffer = document.createElement("canvas");
+    const previewArt = { ...artwork, design: { ...artwork.design, elements } };
+    renderBannerToCanvas({
+      canvas: buffer,
+      waitForAssets: false,
+      artwork: previewArt,
+      targetWidthPx: Math.min(
+        3400,
+        Math.max(1200, Math.round(displayWidth * devicePixelRatio)),
+      ),
+      showBleedMarks: artwork.design.showBleedGuide,
+      showGrommets: artwork.design.showGrommetsGuide,
+    }).then(() => {
+      if (cancelled || !canvas.current) return;
+      canvas.current.width = buffer.width;
+      canvas.current.height = buffer.height;
+      canvas.current.getContext("2d")?.drawImage(buffer, 0, 0);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [artwork, draft, displayWidth, assetsVersion]);
 
-    // Check from top-most element downwards
-    let hitEl: CanvasElement | null = null;
-    for (let i = elements.length - 1; i >= 0; i--) {
-      const el = elements[i];
-      const scale = el.scale || 1;
-      let halfW = 8 * scale;
-      let halfH = 35 * scale;
-
-      if (el.type === 'text') {
-        const textLen = (el as TextCanvasElement).text.length;
-        halfW = Math.max(5, Math.min(32, (textLen * 1.0 + 3) * scale));
-        halfH = Math.max(20, 36 * scale);
-      } else if (el.type === 'image') {
-        halfW = (isWideFaixa ? 9 : 22) * scale;
-        halfH = (isWideFaixa ? 40 : 25) * scale;
-      } else if (el.type === 'product') {
-        halfW = (isWideFaixa ? 9 : 22) * scale;
-        halfH = (isWideFaixa ? 44 : 25) * scale;
-      }
-
-      if (Math.abs(clickXPct - el.xPct) <= halfW && Math.abs(clickYPct - el.yPct) <= halfH) {
-        hitEl = el;
-        break;
-      }
-    }
-
-    if (hitEl) {
-      e.stopPropagation();
-      setActiveElementId(hitEl.id);
-      setIsDragging(true);
-      setDragOffset({
-        xPct: clickXPct - hitEl.xPct,
-        yPct: clickYPct - hitEl.yPct,
-      });
-    } else {
-      // Clicked on blank white background
-      setActiveElementId(null);
-    }
+  const point = (e: { clientX: number; clientY: number }) => {
+    const rect = surface.current!.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) / displayRatio,
+      y: (e.clientY - rect.top) / displayRatio,
+    };
   };
-
-  // Handle Drag & Drop on Overlay Element
-  const handleMouseDownOnElement = (e: React.MouseEvent, el: CanvasElement) => {
+  const hit = (e: { clientX: number; clientY: number }) => {
+    const p = point(e);
+    return [...elements].reverse().find((el) => {
+      const layout = layoutOf(el);
+      return layout && containsPoint(layout, el, p.x, p.y, 3 / displayRatio);
+    });
+  };
+  const begin = (
+    e: React.PointerEvent,
+    el: CanvasElement,
+    corner?: [number, number],
+  ) => {
+    if (e.button !== 0 || editing || spaceDown) return;
+    e.preventDefault();
     e.stopPropagation();
     setActiveElementId(el.id);
-    setIsDragging(true);
-
-    if (!wrapperRef.current) return;
-    const rect = wrapperRef.current.getBoundingClientRect();
-    const clickXPct = ((e.clientX - rect.left) / rect.width) * 100;
-    const clickYPct = ((e.clientY - rect.top) / rect.height) * 100;
-
-    setDragOffset({
-      xPct: clickXPct - el.xPct,
-      yPct: clickYPct - el.yPct,
-    });
+    surface.current?.focus({ preventScroll: true });
+    const layout = layoutOf(el);
+    if (!layout) return;
+    const p = point(e);
+    let anchorX = 0,
+      anchorY = 0,
+      vectorX = 0,
+      vectorY = 0;
+    if (corner) {
+      const angle = ((el.rotation || 0) * Math.PI) / 180;
+      const rotate = (x: number, y: number) => ({
+        x: x * Math.cos(angle) - y * Math.sin(angle),
+        y: x * Math.sin(angle) + y * Math.cos(angle),
+      });
+      const opposite = rotate(
+        layout.x + layout.width * (corner[0] < 0 ? 1 : 0) - layout.centerX,
+        layout.y + layout.height * (corner[1] < 0 ? 1 : 0) - layout.centerY,
+      );
+      anchorX = layout.centerX + opposite.x;
+      anchorY = layout.centerY + opposite.y;
+      const diagonal = rotate(
+        layout.width * corner[0],
+        layout.height * corner[1],
+      );
+      vectorX = diagonal.x;
+      vectorY = diagonal.y;
+    }
+    gesture.current = {
+      pointer: e.pointerId,
+      mode: corner ? "resize" : "move",
+      element: el,
+      layout,
+      startX: p.x,
+      startY: p.y,
+      anchorX,
+      anchorY,
+      vectorX,
+      vectorY,
+    };
+    surface.current?.setPointerCapture(e.pointerId);
   };
-
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!activeElementId || !wrapperRef.current) return;
-
-    if (isResizing) {
-      const deltaX = (e.clientX - resizeStart.startX) / (displayWidth * 0.15);
-      const nextScale = Math.max(0.25, Math.min(3.0, Number((resizeStart.startScale + deltaX).toFixed(2))));
-      updateElement(artwork.id, activeElementId, { scale: nextScale });
-      return;
-    }
-
-    if (isDragging) {
-      const rect = wrapperRef.current.getBoundingClientRect();
-      const currentXPct = ((e.clientX - rect.left) / rect.width) * 100;
-      const currentYPct = ((e.clientY - rect.top) / rect.height) * 100;
-
-      const newXPct = currentXPct - dragOffset.xPct;
-      const newYPct = currentYPct - dragOffset.yPct;
-
-      moveElementPosition(artwork.id, activeElementId, newXPct, newYPct);
-    }
-  }, [isDragging, isResizing, resizeStart, displayWidth, activeElementId, dragOffset, artwork.id, moveElementPosition, updateElement]);
-
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-    setIsResizing(false);
-  }, []);
-
-  useEffect(() => {
-    if (isDragging || isResizing) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-      return () => {
-        window.removeEventListener('mousemove', handleMouseMove);
-        window.removeEventListener('mouseup', handleMouseUp);
+  const onMove = (e: React.PointerEvent) => {
+    const g = gesture.current;
+    if (!g || g.pointer !== e.pointerId) return;
+    const p = point(e);
+    let next = { ...g.element };
+    let nextGuides: { x?: number; y?: number } = {};
+    if (g.mode === "resize") {
+      const ratio = Math.max(
+        0.05 / (g.element.scale || 1),
+        Math.min(
+          8 / (g.element.scale || 1),
+          1 +
+            ((p.x - g.startX) * g.vectorX + (p.y - g.startY) * g.vectorY) /
+              (g.vectorX ** 2 + g.vectorY ** 2),
+        ),
+      );
+      next = {
+        ...next,
+        scale: (g.element.scale || 1) * ratio,
+        xPct:
+          ((g.anchorX + (g.layout.centerX - g.anchorX) * ratio) / width) * 100,
+        yPct:
+          ((g.anchorY + (g.layout.centerY - g.anchorY) * ratio) / height) * 100,
+      };
+    } else {
+      let dx = p.x - g.startX,
+        dy = p.y - g.startY;
+      if (e.shiftKey) {
+        if (Math.abs(dx) > Math.abs(dy)) dy = 0;
+        else dx = 0;
+      }
+      if (snapping && !e.altKey && !g.element.rotation) {
+        const others = sourceElements
+          .filter(
+            (el) =>
+              el.id !== g.element.id &&
+              !(el.groupId && el.groupId === g.element.groupId),
+          )
+          .map(layoutOf)
+          .filter((l): l is ElementLayout => !!l);
+        const snap = (positions: number[], targets: number[]) => {
+          let best = 6 / displayRatio,
+            delta = 0,
+            guide: number | undefined;
+          for (const a of positions)
+            for (const b of targets)
+              if (Math.abs(b - a) < best) {
+                best = Math.abs(b - a);
+                delta = b - a;
+                guide = b;
+              }
+          return { delta, guide };
+        };
+        const sx = snap(
+          [
+            g.layout.x + dx,
+            g.layout.x + g.layout.width / 2 + dx,
+            g.layout.x + g.layout.width + dx,
+          ],
+          [
+            0,
+            width / 2,
+            width,
+            ...others.flatMap((l) => [l.x, l.x + l.width / 2, l.x + l.width]),
+          ],
+        );
+        const sy = snap(
+          [
+            g.layout.y + dy,
+            g.layout.y + g.layout.height / 2 + dy,
+            g.layout.y + g.layout.height + dy,
+          ],
+          [
+            0,
+            height / 2,
+            height,
+            ...others.flatMap((l) => [l.y, l.y + l.height / 2, l.y + l.height]),
+          ],
+        );
+        if (!e.shiftKey || dx !== 0) {
+          dx += sx.delta;
+          nextGuides.x = sx.guide;
+        }
+        if (!e.shiftKey || dy !== 0) {
+          dy += sy.delta;
+          nextGuides.y = sy.guide;
+        }
+      }
+      next = {
+        ...next,
+        xPct: g.element.xPct + (dx / width) * 100,
+        yPct: g.element.yPct + (dy / height) * 100,
       };
     }
-  }, [isDragging, isResizing, handleMouseMove, handleMouseUp]);
-
-  // Keyboard navigation & deletion
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!activeElementId) return;
-
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
-
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        removeElement(artwork.id, activeElementId);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        const el = elements.find(item => item.id === activeElementId);
-        if (el) moveElementPosition(artwork.id, activeElementId, el.xPct - 0.5, el.yPct);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        const el = elements.find(item => item.id === activeElementId);
-        if (el) moveElementPosition(artwork.id, activeElementId, el.xPct + 0.5, el.yPct);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        const el = elements.find(item => item.id === activeElementId);
-        if (el) moveElementPosition(artwork.id, activeElementId, el.xPct, el.yPct - 1);
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        const el = elements.find(item => item.id === activeElementId);
-        if (el) moveElementPosition(artwork.id, activeElementId, el.xPct, el.yPct + 1);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeElementId, artwork.id, elements, moveElementPosition, removeElement]);
-
-  // Metric Ruler Ticks
-  const totalMeters = artwork.widthMeters;
-  const rulerTicks = [];
-  for (let m = 0; m <= Math.ceil(totalMeters); m++) {
-    if (m <= totalMeters) rulerTicks.push(m);
-  }
-
-  // Reset to 100% Fit Whole Banner Centralized
-  const handleFitEntireBanner = () => {
-    setZoomMultiplier(1.0);
-    if (containerRef.current) {
-      containerRef.current.scrollLeft = 0;
-      containerRef.current.scrollTop = 0;
+    draftRef.current = next;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      setDraft(next);
+      setGuides(nextGuides);
+    });
+  };
+  const finish = (cancel = false) => {
+    cancelAnimationFrame(frame.current);
+    const g = gesture.current,
+      next = draftRef.current;
+    if (!cancel && g && next) {
+      updateArtworkDesign(artwork.id, {
+        elements: sourceElements.map((el) =>
+          el.id === next.id
+            ? next
+            : g.mode === "move" && next.groupId && el.groupId === next.groupId
+              ? {
+                  ...el,
+                  xPct: el.xPct + next.xPct - g.element.xPct,
+                  yPct: el.yPct + next.yPct - g.element.yPct,
+                }
+              : el,
+        ),
+      });
+    }
+    gesture.current = null;
+    draftRef.current = null;
+    setDraft(null);
+    setGuides({});
+  };
+  const editText = () => {
+    if (selected?.type === "text") {
+      editingCancelled.current = false;
+      setEditing({ id: selected.id, value: selected.text });
     }
   };
+  const commitText = () => {
+    if (editing && !editingCancelled.current)
+      updateElement(artwork.id, editing.id, { text: editing.value });
+    setEditing(null);
+  };
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (
+        (e.target as HTMLElement).closest(
+          "input, textarea, select, button, [contenteditable]",
+        )
+      )
+        return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        setSpaceDown(true);
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        ["z", "y"].includes(e.key.toLowerCase())
+      ) {
+        e.preventDefault();
+        if (e.key.toLowerCase() === "y" || e.shiftKey) redoDesign();
+        else undoDesign();
+        return;
+      }
+      if (e.key === "Escape") {
+        finish(true);
+        setActiveElementId(null);
+      }
+      if (!selected) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        duplicateElement(artwork.id, selected.id);
+      }
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        removeElement(artwork.id, selected.id);
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        editText();
+      }
+      const arrows: Record<string, [number, number]> = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+      };
+      if (arrows[e.key]) {
+        e.preventDefault();
+        const [dx, dy] = arrows[e.key];
+        const step = e.shiftKey ? 10 : 1;
+        updateArtworkDesign(artwork.id, {
+          elements: sourceElements.map((el) =>
+            el.id === selected.id ||
+            (selected.groupId && el.groupId === selected.groupId)
+              ? {
+                  ...el,
+                  xPct: el.xPct + ((dx * step) / displayWidth) * 100,
+                  yPct: el.yPct + ((dy * step) / displayHeight) * 100,
+                }
+              : el,
+          ),
+        });
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === "Space") setSpaceDown(false);
+    };
+    const blur = () => {
+      setSpaceDown(false);
+      finish(true);
+      pan.current = null;
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  });
+
+  const changeZoom = (value: number) =>
+    setZoom(Math.max(0.35, Math.min(5, value)));
+  const format = (n: number) =>
+    n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 bg-slate-950 text-slate-100 overflow-hidden select-none">
-      {/* Top Banner Control Toolbar */}
-      <div className="flex flex-wrap items-center justify-between px-4 py-2 bg-slate-900 border-b border-slate-800 text-xs gap-3 z-10 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <span className="font-bold text-slate-200">Faixa de Fachada:</span>
-          <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono font-bold">
-            {artwork.widthMeters.toFixed(2).replace('.', ',')}m × {artwork.heightMeters.toFixed(2).replace('.', ',')}m
-          </span>
-          <span className="text-slate-400 hidden sm:inline">
-            Área: <strong className="text-slate-200">{(artwork.widthMeters * artwork.heightMeters).toFixed(2).replace('.', ',')} m²</strong>
-          </span>
-          <span className="px-2 py-0.5 rounded bg-white text-slate-950 font-black text-[10px] uppercase shadow-xs">
-            Fundo Branco
-          </span>
-        </div>
-
-        {/* Zoom & Centralizing Controls */}
-        <div className="flex items-center gap-2">
-          {/* Fit button (100% Whole Banner Centered) */}
+    <div className="canvas-panel" aria-label="Prévia da arte">
+      <div className="creation-toolbar">
+        <span className="format-label">
+          {format(artwork.widthMeters)} × {format(artwork.heightMeters)} m
+        </span>
+        <div className="creation-tools">
           <button
-            onClick={handleFitEntireBanner}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm ${
-              zoomMultiplier === 1.0
-                ? 'bg-amber-500 text-black shadow-amber-500/20'
-                : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200'
-            }`}
-            title="Ajusta o tamanho para ver a faixa inteira centralizada na tela"
+            className={tool}
+            onClick={undoDesign}
+            disabled={!canUndo}
+            title="Desfazer (Ctrl+Z)"
+            aria-label="Desfazer"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
-            <span>Ver Faixa Inteira (Centralizada)</span>
+            <Undo2 size={16} />
           </button>
-
-          {/* Stepper Zoom */}
-          <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
-            <button
-              onClick={() => setZoomMultiplier(z => Math.max(0.35, Number((z - 0.15).toFixed(2))))}
-              className="p-1.5 hover:bg-slate-700 text-slate-300 rounded transition"
-              title="Diminuir proporção"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <span className="px-2.5 font-mono text-xs text-slate-200 min-w-14 text-center font-bold">
-              {Math.round(zoomMultiplier * 100)}%
-            </span>
-            <button
-              onClick={() => setZoomMultiplier(z => Math.min(2.5, Number((z + 0.15).toFixed(2))))}
-              className="p-1.5 hover:bg-slate-700 text-slate-300 rounded transition"
-              title="Aumentar proporção"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <button
+            className={tool}
+            onClick={redoDesign}
+            disabled={!canRedo}
+            title="Refazer (Ctrl+Shift+Z)"
+            aria-label="Refazer"
+          >
+            <Redo2 size={16} />
+          </button>
+          <span className="tool-divider" />
+          <button
+            className={tool}
+            onClick={() => realignElements(artwork.id)}
+            title="Distribuir título, imagens e preços sem sobreposição"
+          >
+            <LayoutTemplate size={16} />
+            <span>Organizar arte</span>
+          </button>
+          <button
+            className={tool}
+            onClick={() => setSnapping(!snapping)}
+            aria-pressed={snapping}
+            title="Alinhamento magnético. Segure Alt para mover livremente."
+          >
+            <Magnet size={16} />
+            <span>Guias</span>
+          </button>
+        </div>
+        <div className="creation-tools">
+          <button
+            className={tool}
+            onClick={() => changeZoom(zoom - 0.25)}
+            aria-label="Diminuir zoom"
+          >
+            <ZoomOut size={16} />
+          </button>
+          <span className="zoom-value" aria-live="polite">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            className={tool}
+            onClick={() => changeZoom(zoom + 0.25)}
+            aria-label="Aumentar zoom"
+          >
+            <ZoomIn size={16} />
+          </button>
+          <button
+            className={tool}
+            onClick={() => {
+              setZoom(1);
+              viewport.current?.scrollTo(0, 0);
+            }}
+            title="Ajustar à tela"
+            aria-label="Ajustar à tela"
+          >
+            <Maximize2 size={16} />
+          </button>
         </div>
       </div>
-
-      {/* Metric Ruler Header */}
-      <div className="bg-slate-900/90 border-b border-slate-800 px-6 py-1 select-none overflow-x-hidden shrink-0">
-        <div className="relative h-6 text-[10px] font-mono text-slate-400">
-          <div className="absolute left-0 top-1 text-slate-400 font-semibold flex items-center gap-1">
-            <MoveHorizontal className="w-3 h-3 text-amber-400" />
-            <span>RÉGUA (METROS):</span>
-          </div>
-          <div className="absolute left-32 right-0 top-0 h-full flex justify-between items-end border-b border-slate-700">
-            {rulerTicks.map(m => (
-              <div key={m} className="flex flex-col items-center">
-                <span className="text-amber-400 font-bold">{m}m</span>
-                <div className="w-0.5 h-2 bg-amber-500" />
-              </div>
-            ))}
-            <div className="flex flex-col items-center">
-              <span className="text-emerald-400 font-bold">{artwork.widthMeters.toFixed(2).replace('.', ',')}m</span>
-              <div className="w-0.5 h-2 bg-emerald-400" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Viewport Area: Flex container with inner m-auto guarantees 100% centering horizontally & vertically at any zoom */}
       <div
-        ref={containerRef}
-        className="flex-1 overflow-auto bg-slate-950 p-4 sm:p-8 flex relative min-h-0"
-        onMouseDown={e => {
-          if (e.target === containerRef.current) {
-            setActiveElementId(null);
+        className="selection-toolbar"
+        aria-label="Ações do elemento selecionado"
+      >
+        {selected ? (
+          <>
+            <span className="selection-name" title={elementLabel(selected)}>
+              {elementLabel(selected)}
+            </span>
+            {selected.groupId && (
+              <button
+                className={tool}
+                onClick={() =>
+                  updateArtworkDesign(artwork.id, {
+                    elements: sourceElements.map((el) =>
+                      el.groupId === selected.groupId
+                        ? { ...el, groupId: undefined }
+                        : el,
+                    ),
+                  })
+                }
+              >
+                Desagrupar
+              </button>
+            )}
+            {selected.type === "text" && (
+              <button className={tool} onClick={editText}>
+                Editar texto
+              </button>
+            )}
+            <button
+              className={tool}
+              onClick={() =>
+                updateElement(artwork.id, selected.id, { xPct: 50 })
+              }
+              title="Centralizar horizontalmente"
+              aria-label="Centralizar horizontalmente"
+            >
+              <AlignCenter size={16} />
+            </button>
+            <button
+              className={tool}
+              onClick={() =>
+                updateElement(artwork.id, selected.id, { yPct: 50 })
+              }
+              title="Centralizar verticalmente"
+              aria-label="Centralizar verticalmente"
+            >
+              <AlignVerticalJustifyCenter size={16} />
+            </button>
+            <button
+              className={tool}
+              onClick={() => duplicateElement(artwork.id, selected.id)}
+              title="Duplicar (Ctrl+D)"
+              aria-label="Duplicar elemento"
+            >
+              <Copy size={16} />
+            </button>
+            {selected.type === "image" && (
+              <button
+                className={tool}
+                onClick={() =>
+                  openBgRemover(selected.id, selected.url, selected.name)
+                }
+                title="Remover fundo"
+                aria-label="Remover fundo"
+              >
+                <Wand2 size={16} />
+              </button>
+            )}
+            {selected.type === "product" && (
+              <button
+                className={tool}
+                onClick={() =>
+                  separateProductIntoElements(artwork.id, selected.id)
+                }
+                title="Separar foto, nome e preço"
+                aria-label="Separar produto"
+              >
+                <Split size={16} />
+              </button>
+            )}
+            <button
+              className={`${tool} text-red-700`}
+              onClick={() => removeElement(artwork.id, selected.id)}
+              title="Excluir (Delete)"
+              aria-label="Excluir elemento"
+            >
+              <Trash2 size={16} />
+            </button>
+          </>
+        ) : (
+          <span className="text-stone-500">
+            Clique para selecionar · Arraste para mover · Dois cliques para
+            editar texto
+          </span>
+        )}
+      </div>
+      <div
+        ref={viewport}
+        className={`canvas-viewport ${spaceDown ? "is-panning" : ""}`}
+        onPointerDown={(e) => {
+          if (spaceDown || e.button === 1) {
+            e.preventDefault();
+            const el = viewport.current!;
+            pan.current = {
+              x: e.clientX,
+              y: e.clientY,
+              left: el.scrollLeft,
+              top: el.scrollTop,
+              pointer: e.pointerId,
+            };
+            el.setPointerCapture(e.pointerId);
+          } else if (e.target === e.currentTarget) setActiveElementId(null);
+        }}
+        onPointerMove={(e) => {
+          const p = pan.current;
+          if (p && p.pointer === e.pointerId && viewport.current) {
+            viewport.current.scrollLeft = p.left - e.clientX + p.x;
+            viewport.current.scrollTop = p.top - e.clientY + p.y;
           }
         }}
+        onPointerUp={() => {
+          pan.current = null;
+        }}
+        onPointerCancel={() => {
+          pan.current = null;
+        }}
       >
-        {/* Inner auto-margin wrapper ensures centering both when smaller and when scrollable */}
-        <div className="m-auto shrink-0 flex items-center justify-center py-4 px-2">
+        <div
+          className="artboard-container"
+          style={{ width: displayWidth, margin: "auto", flexShrink: 0 }}
+        >
+          <div className="artboard-ruler" aria-hidden="true">
+            {[0, 0.25, 0.5, 0.75, 1].map((n) => (
+              <span key={n} style={{ left: `${n * 100}%` }}>
+                {format(artwork.widthMeters * n)} m
+              </span>
+            ))}
+          </div>
           <div
-            ref={wrapperRef}
-            className="relative shrink-0 shadow-2xl border-2 border-slate-600 bg-white rounded-sm transition-all duration-75 select-none"
-            style={{
-              width: `${displayWidth}px`,
-              height: `${displayHeight}px`,
+            ref={surface}
+            className="artboard"
+            tabIndex={0}
+            role="application"
+            aria-label="Área de criação. Use as setas para mover, Shift para passos maiores e Enter para editar texto."
+            style={{ width: displayWidth, height: displayHeight }}
+            onPointerDown={(e) => {
+              if (spaceDown || e.button === 1) return;
+              const el = hit(e);
+              if (el) begin(e, el);
+              else {
+                setActiveElementId(null);
+                e.currentTarget.focus({ preventScroll: true });
+              }
             }}
-            onMouseDown={handleCanvasAreaMouseDown}
+            onPointerMove={onMove}
+            onPointerUp={(e) => {
+              finish();
+              if (surface.current?.hasPointerCapture(e.pointerId))
+                surface.current.releasePointerCapture(e.pointerId);
+            }}
+            onPointerCancel={() => finish(true)}
+            onLostPointerCapture={() => {
+              if (gesture.current) finish(true);
+            }}
+            onDoubleClick={(e) => {
+              const el = hit(e);
+              if (el?.type === "text") {
+                setActiveElementId(el.id);
+                editingCancelled.current = false;
+                setEditing({ id: el.id, value: el.text });
+              }
+            }}
           >
-            {/* Canvas Buffer */}
-            <canvas
-              ref={canvasRef}
-              style={{ width: '100%', height: '100%' }}
-              className="block bg-white w-full h-full cursor-pointer"
-            />
-
-            {/* Interactive Elements Overlay Layer */}
-            <div className="absolute inset-0 pointer-events-none">
-              {elements.map(el => {
-                const isSelected = activeElementId === el.id;
-                const scale = el.scale || 1;
-
-                // Generous, accurate hitboxes
-                let boxWidthPct = 12 * scale;
-                let boxHeightPct = (isWideFaixa ? 76 : 30) * scale;
-
-                if (el.type === 'text') {
-                  const textLen = (el as TextCanvasElement).text.length;
-                  boxWidthPct = Math.max(8, Math.min(65, (textLen * 1.8 + 4) * scale));
-                  boxHeightPct = Math.max(30, 52 * scale);
-                } else if (el.type === 'image') {
-                  boxWidthPct = (isWideFaixa ? 14 : 40) * scale;
-                  boxHeightPct = (isWideFaixa ? 72 : 32) * scale;
-                } else if (el.type === 'product') {
-                  boxWidthPct = (isWideFaixa ? 14 : 42) * scale;
-                  boxHeightPct = (isWideFaixa ? 84 : 34) * scale;
-                }
-
-                return (
-                  <div
-                    key={el.id}
+            <canvas ref={canvas} className="artwork-preview" />
+            {guides.x !== undefined && (
+              <div
+                className="snap-guide vertical"
+                style={{ left: guides.x * displayRatio }}
+              />
+            )}
+            {guides.y !== undefined && (
+              <div
+                className="snap-guide horizontal"
+                style={{ top: guides.y * displayRatio }}
+              />
+            )}
+            {selected && selectedLayout && !editing && (
+              <div
+                className="element-selection"
+                data-testid="element-selection"
+                style={{
+                  left: selectedLayout.x * displayRatio,
+                  top: selectedLayout.y * displayRatio,
+                  width: selectedLayout.width * displayRatio,
+                  height: selectedLayout.height * displayRatio,
+                  transform: `rotate(${selected.rotation || 0}deg)`,
+                  transformOrigin: `${(selectedLayout.centerX - selectedLayout.x) * displayRatio}px ${(selectedLayout.centerY - selectedLayout.y) * displayRatio}px`,
+                }}
+              >
+                {(
+                  [
+                    [-1, -1],
+                    [1, -1],
+                    [-1, 1],
+                    [1, 1],
+                  ] as [number, number][]
+                ).map(([x, y]) => (
+                  <button
+                    key={`${x},${y}`}
+                    className="resize-handle"
+                    aria-label={`Redimensionar ${y < 0 ? "superior" : "inferior"} ${x < 0 ? "esquerdo" : "direito"}`}
                     style={{
-                      left: `${el.xPct}%`,
-                      top: `${el.yPct}%`,
-                      width: `${boxWidthPct}%`,
-                      height: `${boxHeightPct}%`,
-                      minWidth: '40px',
-                      minHeight: '30px',
+                      left: x < 0 ? 0 : "100%",
+                      top: y < 0 ? 0 : "100%",
+                      cursor: x === y ? "nwse-resize" : "nesw-resize",
                     }}
-                    onClick={e => {
-                      e.stopPropagation();
-                      setActiveElementId(el.id);
-                    }}
-                    onMouseDown={e => handleMouseDownOnElement(e, el)}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto rounded-lg transition-colors cursor-grab active:cursor-grabbing group ${
-                      isSelected
-                        ? 'border-2 border-blue-500 ring-4 ring-blue-500/25 bg-blue-500/10 z-30'
-                        : 'border-2 border-transparent hover:border-amber-400/80 hover:bg-amber-400/10 z-10'
-                    }`}
-                  >
-                    {/* Hover indicator pill if not selected */}
-                    {!isSelected && (
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-6 left-1/2 -translate-x-1/2 bg-slate-900/90 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded shadow pointer-events-none whitespace-nowrap border border-slate-700">
-                        {el.type === 'text' ? 'Texto (Clique p/ focar)' : el.type === 'image' ? 'Foto (Clique p/ focar)' : 'Produto'}
-                      </div>
-                    )}
-
-                    {/* Selected Element Floating Bar */}
-                    {isSelected && (
-                      <div
-                        className="absolute -top-12 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-slate-900 text-white px-2.5 py-1 rounded-xl border-2 border-blue-500 shadow-2xl whitespace-nowrap z-40 animate-in fade-in zoom-in-95 duration-100"
-                        onClick={e => e.stopPropagation()}
-                        onMouseDown={e => e.stopPropagation()}
-                      >
-                        <span className="text-[11px] font-black text-amber-400 flex items-center gap-1 pr-1.5 border-r border-slate-700">
-                          <Move className="w-3 h-3 text-amber-400" />
-                          <span>Mover</span>
-                        </span>
-
-                        {/* Direct Scale down button */}
-                        <button
-                          onClick={e => {
-                            e.stopPropagation();
-                            updateElement(artwork.id, el.id, {
-                              scale: Math.max(0.3, Number((scale - 0.1).toFixed(2))),
-                            });
-                          }}
-                          className="p-1 hover:bg-slate-800 text-slate-300 hover:text-white rounded transition"
-                          title="Diminuir tamanho"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-
-                        <span className="text-[10px] font-mono font-bold text-slate-200">
-                          {Math.round(scale * 100)}%
-                        </span>
-
-                        {/* Direct Scale up button */}
-                        <button
-                          onClick={e => {
-                            e.stopPropagation();
-                            updateElement(artwork.id, el.id, {
-                              scale: Math.min(2.5, Number((scale + 0.1).toFixed(2))),
-                            });
-                          }}
-                          className="p-1 hover:bg-slate-800 text-slate-300 hover:text-white rounded transition"
-                          title="Aumentar tamanho"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-
-                        {/* Background Remover Button for Images */}
-                        {el.type === 'image' && (
-                          <button
-                            onClick={e => {
-                              e.stopPropagation();
-                              const imgEl = el as ImageCanvasElement;
-                              openBgRemover(imgEl.id, imgEl.url, imgEl.name);
-                            }}
-                            className="flex items-center gap-1 px-2 py-0.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-[10px] rounded-lg transition shadow ml-1"
-                            title="Remover fundo desta foto (deixar transparente)"
-                          >
-                            <Wand2 className="w-3 h-3 text-black" />
-                            <span>Remover Fundo</span>
-                          </button>
-                        )}
-
-                        {/* Separate Button for legacy composite Products */}
-                        {el.type === 'product' && (
-                          <button
-                            onClick={e => {
-                              e.stopPropagation();
-                              separateProductIntoElements(artwork.id, el.id);
-                            }}
-                            className="flex items-center gap-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px] rounded-lg transition shadow ml-1"
-                            title="Separar este produto em Foto e Preço avulsos"
-                          >
-                            <Split className="w-3 h-3" />
-                            <span>Separar em Avulsos</span>
-                          </button>
-                        )}
-
-                        {/* Duplicate */}
-                        <button
-                          onClick={e => {
-                            e.stopPropagation();
-                            duplicateElement(artwork.id, el.id);
-                          }}
-                          className="p-1 hover:bg-slate-800 text-slate-300 hover:text-white rounded ml-1 transition"
-                          title="Duplicar elemento"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-
-                        {/* Delete */}
-                        <button
-                          onClick={e => {
-                            e.stopPropagation();
-                            removeElement(artwork.id, el.id);
-                          }}
-                          className="p-1 hover:bg-red-500/20 text-red-400 hover:text-red-300 rounded transition"
-                          title="Excluir (Delete)"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Corner Handles for high-contrast selection feedback & resizing */}
-                    {isSelected && (
-                      <>
-                        <div className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-blue-600 border-2 border-white rounded-full shadow" />
-                        <div className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-blue-600 border-2 border-white rounded-full shadow" />
-                        <div className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-blue-600 border-2 border-white rounded-full shadow" />
-                        <div
-                          className="absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-amber-400 border-2 border-slate-950 rounded-full shadow-lg cursor-nwse-resize hover:scale-125 transition flex items-center justify-center pointer-events-auto z-40"
-                          title="Arraste para redimensionar o tamanho"
-                          onMouseDown={e => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            setIsResizing(true);
-                            setResizeStart({
-                              startX: e.clientX,
-                              startScale: el.scale || 1,
-                            });
-                          }}
-                        />
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    onPointerDown={(e) => begin(e, selected, [x, y])}
+                  />
+                ))}
+              </div>
+            )}
+            {editing && selectedLayout && (
+              <textarea
+                autoFocus
+                className="inline-text-editor"
+                aria-label="Editar texto na arte"
+                value={editing.value}
+                style={{
+                  left: Math.max(0, selectedLayout.x * displayRatio),
+                  top: selectedLayout.y * displayRatio,
+                  width: Math.min(
+                    displayWidth,
+                    Math.max(160, selectedLayout.width * displayRatio + 16),
+                  ),
+                  minHeight: Math.max(
+                    55,
+                    selectedLayout.height * displayRatio + 20,
+                  ),
+                  fontSize: Math.max(
+                    16,
+                    selectedLayout.fontSize * displayRatio,
+                  ),
+                  fontFamily:
+                    selected?.type === "text" ? selected.fontFamily : undefined,
+                }}
+                onChange={(e) =>
+                  setEditing({ ...editing, value: e.target.value })
+                }
+                onPointerDown={(e) => e.stopPropagation()}
+                onBlur={commitText}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === "Escape") {
+                    editingCancelled.current = true;
+                    setEditing(null);
+                  }
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    commitText();
+                  }
+                }}
+              />
+            )}
+          </div>
+          <div className="artboard-caption">
+            {format(artwork.widthMeters)} m × {format(artwork.heightMeters)} m ·{" "}
+            {sourceElements.length} elementos
           </div>
         </div>
       </div>
-
-      {/* Bottom Status / Selection Bar */}
-      <div className="bg-slate-900 border-t border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between text-xs gap-3 shrink-0">
-        <div className="flex items-center gap-3">
-          {selectedElement ? (
-            <div className="flex items-center gap-2 bg-blue-500/20 border border-blue-500/40 text-blue-300 px-2.5 py-1 rounded-lg font-bold">
-              <Check className="w-3.5 h-3.5 text-blue-400" />
-              <span>
-                Focado & Selecionado:{' '}
-                {selectedElement.type === 'text'
-                  ? `Texto: "${(selectedElement as TextCanvasElement).text}"`
-                  : selectedElement.type === 'image'
-                  ? `Imagem: "${(selectedElement as ImageCanvasElement).name || 'Foto'}"`
-                  : `Produto: "${(selectedElement as ProductCanvasElement).name}"`}
-              </span>
-            </div>
-          ) : (
-            <span className="text-slate-400 text-[11px] flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Clique diretamente sobre qualquer texto ou foto para selecionar e abrir controles
-            </span>
-          )}
-        </div>
-
-        {/* Quick actions */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => addTextElement(artwork.id, 'NOVO TEXTO', 'title')}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-bold transition"
-          >
-            <Type className="w-3.5 h-3.5 text-amber-400" />
-            <span>+ Escrever Texto</span>
-          </button>
-        </div>
+      <div className="editor-status">
+        <span>
+          {draft
+            ? "Ajustando posição…"
+            : selected
+              ? `X ${format(selected.xPct)}% · Y ${format(selected.yPct)}% · Escala ${Math.round((selected.scale || 1) * 100)}%`
+              : "Arraste os cantos para ajustar o tamanho."}
+        </span>
+        <span>
+          Shift: eixo fixo · Alt: sem guias · Espaço + arraste: navegar
+        </span>
       </div>
     </div>
   );

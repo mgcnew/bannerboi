@@ -136,22 +136,22 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in select-none">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-stone-900/45 backdrop-blur-md animate-in fade-in select-none">
+      <div className="bg-white border border-stone-200 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-lg overflow-hidden text-stone-800">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/80">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 bg-stone-50/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-bold shadow-sm shadow-amber-500/20">
               <Wand2 className="w-5 h-5 text-black" />
             </div>
             <div>
-              <h2 className="text-base font-black text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-stone-900 flex items-center gap-2">
                 Removedor de Fundo Inteligente
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-500/30">
+                <span className="text-[11px] bg-emerald-500/20 text-emerald-800 font-bold px-2 py-0.5 rounded-full border border-emerald-500/30">
                   Alta Definição
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-stone-600">
                 Isole o produto com transparência perfeita para destacar na sua faixa
               </p>
             </div>
@@ -159,7 +159,7 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition"
+            className="p-1.5 hover:bg-stone-100 text-stone-600 hover:text-stone-900 rounded-xl transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -168,7 +168,7 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
         {/* Modal Body */}
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
           {/* Main Visual Preview Area with Checkered Background */}
-          <div className="flex-1 flex flex-col bg-slate-950/90 relative p-4 sm:p-6 items-center justify-center overflow-auto min-h-[300px]">
+          <div className="flex-1 flex flex-col bg-stone-50/90 relative p-4 sm:p-6 items-center justify-center overflow-auto min-h-[300px]">
             {/* Top Preview Status */}
             <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
               <button
@@ -177,14 +177,14 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
                 onMouseUp={() => setCompareOriginal(false)}
                 onTouchStart={() => setCompareOriginal(true)}
                 onTouchEnd={() => setCompareOriginal(false)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-bold rounded-xl transition shadow backdrop-blur-md"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/90 hover:bg-stone-100 text-stone-800 border border-stone-300 text-xs font-bold rounded-xl transition shadow backdrop-blur-md"
               >
-                <Eye className="w-3.5 h-3.5 text-amber-400" />
+                <Eye className="w-3.5 h-3.5 text-amber-800" />
                 <span>Segure para Ver Original</span>
               </button>
 
               {mode === 'click_point' && (
-                <span className="text-xs font-bold text-amber-300 bg-amber-500/20 px-3 py-1 rounded-xl border border-amber-500/30 animate-pulse">
+                <span className="text-xs font-bold text-amber-800 bg-amber-500/20 px-3 py-1 rounded-xl border border-amber-500/30 ">
                   Clique no fundo da foto para remover essa cor!
                 </span>
               )}
@@ -192,7 +192,7 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
 
             {/* Checkered Canvas Container */}
             <div
-              className="relative max-w-full max-h-[480px] rounded-2xl shadow-2xl border-2 border-slate-700 overflow-hidden flex items-center justify-center"
+              className="relative max-w-full max-h-[480px] rounded-xl shadow-lg border-2 border-stone-300 overflow-hidden flex items-center justify-center"
               style={{
                 // Classic transparency grid (xadrez)
                 backgroundImage: `
@@ -215,15 +215,15 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
               />
             </div>
 
-            <p className="text-[11px] text-slate-500 mt-2">
+            <p className="text-xs text-stone-500 mt-2">
               As áreas quadriculadas representam a transparência real que aparecerá na sua faixa.
             </p>
           </div>
 
           {/* Controls Panel */}
-          <div className="w-full md:w-80 lg:w-88 bg-slate-900 border-t md:border-t-0 md:border-l border-slate-800 p-5 overflow-y-auto space-y-5 flex flex-col justify-between">
+          <div className="w-full md:w-80 lg:w-88 bg-white border-t md:border-t-0 md:border-l border-stone-200 p-5 overflow-y-auto space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-stone-600 block">
                 Método de Recorte
               </span>
 
@@ -237,16 +237,16 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
                   }}
                   className={`p-3 rounded-xl border text-left transition flex items-center gap-3 ${
                     mode === 'auto_border'
-                      ? 'border-amber-400 bg-amber-500/10 text-white'
-                      : 'border-slate-800 bg-slate-950/60 hover:border-slate-700 text-slate-300'
+                      ? 'border-amber-400 bg-amber-500/10 text-stone-900'
+                      : 'border-stone-200 bg-stone-50/60 hover:border-stone-300 text-stone-700'
                   }`}
                 >
-                  <div className="p-2 rounded-lg bg-amber-500 text-black font-black">
+                  <div className="p-2 rounded-lg bg-amber-500 text-black font-bold">
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div>
-                    <strong className="text-xs block text-white">Automático das Bordas</strong>
-                    <span className="text-[10px] text-slate-400 block">
+                    <strong className="text-xs block text-stone-900">Automático das Bordas</strong>
+                    <span className="text-[11px] text-stone-600 block">
                       Remove o fundo externo sem afetar detalhes brancos internos do produto.
                     </span>
                   </div>
@@ -259,16 +259,16 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
                   }}
                   className={`p-3 rounded-xl border text-left transition flex items-center gap-3 ${
                     mode === 'click_point'
-                      ? 'border-amber-400 bg-amber-500/10 text-white'
-                      : 'border-slate-800 bg-slate-950/60 hover:border-slate-700 text-slate-300'
+                      ? 'border-amber-400 bg-amber-500/10 text-stone-900'
+                      : 'border-stone-200 bg-stone-50/60 hover:border-stone-300 text-stone-700'
                   }`}
                 >
-                  <div className="p-2 rounded-lg bg-sky-500 text-black font-black">
+                  <div className="p-2 rounded-lg bg-sky-500 text-black font-bold">
                     <MousePointerClick className="w-4 h-4" />
                   </div>
                   <div>
-                    <strong className="text-xs block text-white">Varinha Mágica (Clique)</strong>
-                    <span className="text-[10px] text-slate-400 block">
+                    <strong className="text-xs block text-stone-900">Varinha Mágica (Clique)</strong>
+                    <span className="text-[11px] text-stone-600 block">
                       Clique no ponto exato do fundo para remover aquela cor contínua.
                     </span>
                   </div>
@@ -282,16 +282,16 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
                   }}
                   className={`p-3 rounded-xl border text-left transition flex items-center gap-3 ${
                     mode === 'color_key'
-                      ? 'border-amber-400 bg-amber-500/10 text-white'
-                      : 'border-slate-800 bg-slate-950/60 hover:border-slate-700 text-slate-300'
+                      ? 'border-amber-400 bg-amber-500/10 text-stone-900'
+                      : 'border-stone-200 bg-stone-50/60 hover:border-stone-300 text-stone-700'
                   }`}
                 >
-                  <div className="p-2 rounded-lg bg-emerald-500 text-black font-black">
+                  <div className="p-2 rounded-lg bg-emerald-500 text-black font-bold">
                     <Layers className="w-4 h-4" />
                   </div>
                   <div>
-                    <strong className="text-xs block text-white">Fundo Branco / Estúdio</strong>
-                    <span className="text-[10px] text-slate-400 block">
+                    <strong className="text-xs block text-stone-900">Fundo Branco / Estúdio</strong>
+                    <span className="text-[11px] text-stone-600 block">
                       Ideal para fotos de estúdio com fundo branco uniforme.
                     </span>
                   </div>
@@ -299,13 +299,13 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
               </div>
 
               {/* Sensitivity / Tolerance Slider */}
-              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-2">
+              <div className="p-3.5 bg-stone-50/70 border border-stone-200 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                  <label className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
                     <Sliders className="w-3.5 h-3.5" />
                     Sensibilidade / Tolerância:
                   </label>
-                  <span className="text-xs font-mono font-bold text-white px-2 py-0.5 rounded bg-slate-800">
+                  <span className="text-xs font-mono font-bold text-stone-900 px-2 py-0.5 rounded bg-stone-100">
                     {tolerance}%
                   </span>
                 </div>
@@ -316,22 +316,22 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
                   max="80"
                   value={tolerance}
                   onChange={e => setTolerance(parseInt(e.target.value))}
-                  className="w-full accent-amber-400 cursor-pointer h-2"
+                  className="w-full accent-amber-600 cursor-pointer h-2"
                 />
 
-                <div className="flex justify-between text-[10px] text-slate-500">
+                <div className="flex justify-between text-[11px] text-stone-500">
                   <span>Mais Conservador</span>
                   <span>Mais Agressivo</span>
                 </div>
               </div>
 
               {/* Edge Feathering Slider */}
-              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-2">
+              <div className="p-3.5 bg-stone-50/70 border border-stone-200 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-black text-slate-300">
+                  <label className="text-xs font-bold text-stone-700">
                     Suavização de Borda (Feather):
                   </label>
-                  <span className="text-xs font-mono font-bold text-white px-2 py-0.5 rounded bg-slate-800">
+                  <span className="text-xs font-mono font-bold text-stone-900 px-2 py-0.5 rounded bg-stone-100">
                     {feather} px
                   </span>
                 </div>
@@ -343,16 +343,16 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
                   step="1"
                   value={feather}
                   onChange={e => setFeather(parseInt(e.target.value))}
-                  className="w-full accent-amber-400 cursor-pointer h-2"
+                  className="w-full accent-amber-600 cursor-pointer h-2"
                 />
 
-                <span className="text-[10px] text-slate-400 block">
+                <span className="text-[11px] text-stone-600 block">
                   Elimina serrilhados e deixa o contorno do produto natural.
                 </span>
               </div>
 
               {/* Defringe Checkbox */}
-              <label className="flex items-center gap-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl cursor-pointer">
+              <label className="flex items-center gap-3 p-3 bg-stone-50/70 border border-stone-200 rounded-xl cursor-pointer">
                 <input
                   type="checkbox"
                   checked={defringe}
@@ -360,8 +360,8 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
                   className="w-4 h-4 accent-amber-500 rounded"
                 />
                 <div>
-                  <strong className="text-xs block text-white">Limpeza de Halo (Defringe)</strong>
-                  <span className="text-[10px] text-slate-400 block">
+                  <strong className="text-xs block text-stone-900">Limpeza de Halo (Defringe)</strong>
+                  <span className="text-[11px] text-stone-600 block">
                     Remove resíduos brancos ou claros em volta do recorte.
                   </span>
                 </div>
@@ -369,12 +369,12 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
             </div>
 
             {/* Bottom Actions */}
-            <div className="pt-4 border-t border-slate-800 space-y-2">
+            <div className="pt-4 border-t border-stone-200 space-y-2">
               <button
                 type="button"
                 onClick={handleApply}
                 disabled={isProcessing}
-                className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-black text-xs font-black rounded-xl transition flex items-center justify-center gap-2 shadow-xl hover:shadow-amber-500/20"
+                className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-xl hover:shadow-amber-500/20"
               >
                 <Check className="w-4 h-4 text-black" />
                 <span>{isProcessing ? 'Processando...' : 'Aplicar Imagem sem Fundo'}</span>
@@ -389,9 +389,9 @@ export const BackgroundRemoverModal: React.FC<BackgroundRemoverModalProps> = ({
                   setMode('auto_border');
                   setClickPoint(undefined);
                 }}
-                className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 border border-slate-700"
+                className="w-full py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 border border-stone-300"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+                <RotateCcw className="w-3.5 h-3.5 text-stone-600" />
                 <span>Restaurar Ajustes Iniciais</span>
               </button>
             </div>

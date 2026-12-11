@@ -1,13 +1,14 @@
-export type BannerLocationId = 'faixa-1' | 'faixa-2' | 'banner-vertical-1' | 'banner-vertical-2' | string;
+export type BannerLocationId =
+  "faixa-1" | "faixa-2" | "banner-vertical-1" | "banner-vertical-2" | string;
 
-export type BannerStatus = 
-  | 'planning'         // Em planejamento / rascunho
-  | 'ready_to_print'   // Arte pronta p/ gráfica
-  | 'sent_to_print'    // Enviado para gráfica
-  | 'ready_to_install' // Lona impressa e recebida
-  | 'installed'        // Instalado na fachada (Ativo)
-  | 'expired'          // Passou do prazo de troca
-  | 'archived';        // Arquivado / Histórico
+export type BannerStatus =
+  | "planning" // Em planejamento / rascunho
+  | "ready_to_print" // Arte pronta p/ gráfica
+  | "sent_to_print" // Enviado para gráfica
+  | "ready_to_install" // Lona impressa e recebida
+  | "installed" // Instalado na fachada (Ativo)
+  | "expired" // Passou do prazo de troca
+  | "archived"; // Arquivado / Histórico
 
 export interface BannerLocation {
   id: BannerLocationId;
@@ -21,7 +22,7 @@ export interface BannerLocation {
   colorTag: string;
 }
 
-export type CanvasElementType = 'text' | 'image' | 'product';
+export type CanvasElementType = "text" | "image" | "product";
 
 export interface BaseCanvasElement {
   id: string;
@@ -29,13 +30,16 @@ export interface BaseCanvasElement {
   xPct: number; // 0 to 100% position on the banner
   yPct: number; // 0 to 100% position on the banner
   scale: number; // 0.2 to 3.0
+  groupId?: string; // Related photo, name and price
   rotation?: number; // 0 to 360
   zIndex?: number;
 }
 
 export interface TextCanvasElement extends BaseCanvasElement {
-  type: 'text';
+  type: "text";
   text: string;
+  maxWidthPct?: number; // Optional text fit width relative to the banner
+  role?: "title" | "subtitle" | "name" | "price";
   fontSize: number; // Base font size
   fontFamily: string; // 'Bebas Neue' | 'Montserrat' | 'Archivo Black' | 'Oswald' | 'Inter'
   color: string;
@@ -47,7 +51,8 @@ export interface TextCanvasElement extends BaseCanvasElement {
 }
 
 export interface ImageCanvasElement extends BaseCanvasElement {
-  type: 'image';
+  type: "image";
+  maxWidthPct?: number;
   url: string;
   name?: string;
   aspectRatio?: number;
@@ -56,7 +61,7 @@ export interface ImageCanvasElement extends BaseCanvasElement {
 }
 
 export interface ProductCanvasElement extends BaseCanvasElement {
-  type: 'product';
+  type: "product";
   name: string;
   unit: string;
   oldPrice?: number;
@@ -66,13 +71,14 @@ export interface ProductCanvasElement extends BaseCanvasElement {
   badgeColor?: string;
 }
 
-export type CanvasElement = TextCanvasElement | ImageCanvasElement | ProductCanvasElement;
+export type CanvasElement =
+  TextCanvasElement | ImageCanvasElement | ProductCanvasElement;
 
 export interface BannerDesign {
   themePresetId?: string;
   backgroundColor: string; // Default: "#ffffff" (Branco)
   secondaryColor?: string;
-  pattern: 'none' | 'stripes' | 'burst' | 'diagonal_lines' | 'gradient';
+  pattern: "none" | "stripes" | "burst" | "diagonal_lines" | "gradient";
   elements: CanvasElement[];
   showGrommetsGuide: boolean; // Ilhós a cada 50cm
   showBleedGuide: boolean; // Sangria de 5cm de bainha
@@ -95,7 +101,7 @@ export interface BannerArtwork {
   printNotes?: string;
   printCost?: number;
   printShopName?: string;
-  urgencyLevel?: 'normal' | 'soon' | 'overdue';
+  urgencyLevel?: "normal" | "soon" | "overdue";
 }
 
 export interface PrintOrder {
@@ -112,5 +118,5 @@ export interface PrintOrder {
   material: string;
   finish: string;
   notes: string;
-  status: 'ordered' | 'in_production' | 'delivered';
+  status: "ordered" | "in_production" | "delivered";
 }

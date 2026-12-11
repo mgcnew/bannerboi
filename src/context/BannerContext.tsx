@@ -1,6 +1,26 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { BannerArtwork, BannerLocation, PrintOrder, CanvasElement, TextCanvasElement, ImageCanvasElement, ProductCanvasElement } from '../types/banner';
-import { INITIAL_LOCATIONS, INITIAL_ARTWORKS, CATALOG_PRODUCTS, CatalogItem } from '../data/initialData';
+import { arrangeBanner, insertionPoint } from "../utils/bannerLayout";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+} from "react";
+import {
+  BannerArtwork,
+  BannerLocation,
+  PrintOrder,
+  CanvasElement,
+  TextCanvasElement,
+  ImageCanvasElement,
+  ProductCanvasElement,
+} from "../types/banner";
+import {
+  INITIAL_LOCATIONS,
+  INITIAL_ARTWORKS,
+  CATALOG_PRODUCTS,
+  CatalogItem,
+} from "../data/initialData";
 
 interface BannerContextType {
   locations: BannerLocation[];
@@ -13,22 +33,71 @@ interface BannerContextType {
   setActiveArtworkId: (id: string | null) => void;
   setActiveElementId: (id: string | null) => void;
   updateArtwork: (id: string, updates: Partial<BannerArtwork>) => void;
-  updateArtworkDesign: (id: string, designUpdates: Partial<BannerArtwork['design']>) => void;
+  updateArtworkDesign: (
+    id: string,
+    designUpdates: Partial<BannerArtwork["design"]>,
+  ) => void;
   createNewArtwork: (locationId: string, title?: string) => BannerArtwork;
   duplicateArtwork: (id: string) => BannerArtwork;
   deleteArtwork: (id: string) => void;
   markAsInstalled: (artworkId: string, locationId: string) => void;
-  markAsSentToPrint: (artworkId: string, shopName: string, estimatedCost: number) => void;
+  markAsSentToPrint: (
+    artworkId: string,
+    shopName: string,
+    estimatedCost: number,
+  ) => void;
+  undoDesign: () => void;
+  redoDesign: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
   // Canvas Elements API
-  addElement: (artworkId: string, element: Omit<CanvasElement, 'id'>) => string;
-  updateElement: (artworkId: string, elementId: string, updates: Partial<CanvasElement>) => void;
+  addElement: (artworkId: string, element: Omit<CanvasElement, "id">) => string;
+  updateElement: (
+    artworkId: string,
+    elementId: string,
+    updates: Partial<CanvasElement>,
+  ) => void;
   removeElement: (artworkId: string, elementId: string) => void;
   duplicateElement: (artworkId: string, elementId: string) => void;
-  moveElementPosition: (artworkId: string, elementId: string, xPct: number, yPct: number) => void;
-  addTextElement: (artworkId: string, customText?: string, preset?: 'title' | 'price' | 'sub') => void;
-  addImageElement: (artworkId: string, imageUrl: string, name?: string) => void;
-  addProductElement: (artworkId: string, product: { name: string; currentPrice: number; oldPrice?: number; unit: string; imageUrl: string; badgeText?: string; badgeColor?: string }) => void;
-  addProductSeparated: (artworkId: string, product: { name: string; currentPrice: number; oldPrice?: number; unit: string; imageUrl: string; badgeText?: string }) => void;
+  moveElementPosition: (
+    artworkId: string,
+    elementId: string,
+    xPct: number,
+    yPct: number,
+  ) => void;
+  addTextElement: (
+    artworkId: string,
+    customText?: string,
+    preset?: "title" | "price" | "sub",
+  ) => void;
+  addImageElement: (
+    artworkId: string,
+    imageUrl: string,
+    name?: string,
+  ) => string;
+  addProductElement: (
+    artworkId: string,
+    product: {
+      name: string;
+      currentPrice: number;
+      oldPrice?: number;
+      unit: string;
+      imageUrl: string;
+      badgeText?: string;
+      badgeColor?: string;
+    },
+  ) => void;
+  addProductSeparated: (
+    artworkId: string,
+    product: {
+      name: string;
+      currentPrice: number;
+      oldPrice?: number;
+      unit: string;
+      imageUrl: string;
+      badgeText?: string;
+    },
+  ) => void;
   separateProductIntoElements: (artworkId: string, elementId: string) => void;
   realignElements: (artworkId: string) => void;
   // Background Remover API
@@ -40,14 +109,16 @@ interface BannerContextType {
 }
 
 const STORAGE_KEYS = {
-  LOCATIONS: 'faixapro_locations_v4',
-  ARTWORKS: 'faixapro_artworks_v4',
-  ORDERS: 'faixapro_orders_v4',
+  LOCATIONS: "faixapro_locations_v4",
+  ARTWORKS: "faixapro_artworks_v4",
+  ORDERS: "faixapro_orders_v4",
 };
 
 const BannerContext = createContext<BannerContextType | undefined>(undefined);
 
-export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [locations, setLocations] = useState<BannerLocation[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.LOCATIONS);
@@ -76,9 +147,15 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   });
 
   const [catalogProducts] = useState<CatalogItem[]>(CATALOG_PRODUCTS);
-  const [activeArtworkId, setActiveArtworkId] = useState<string | null>('art-1-feirao');
+  const [activeArtworkId, setActiveArtworkId] = useState<string | null>(
+    "art-1-feirao",
+  );
   const [activeElementId, setActiveElementId] = useState<string | null>(null);
-  const [bgRemoverTarget, setBgRemoverTarget] = useState<{ elementId: string; url: string; name?: string } | null>(null);
+  const [bgRemoverTarget, setBgRemoverTarget] = useState<{
+    elementId: string;
+    url: string;
+    name?: string;
+  } | null>(null);
 
   const openBgRemover = (elementId: string, url: string, name?: string) => {
     setBgRemoverTarget({ elementId, url, name });
@@ -101,7 +178,7 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       localStorage.setItem(STORAGE_KEYS.LOCATIONS, JSON.stringify(locations));
     } catch (e) {
-      console.warn('Failed to save locations', e);
+      console.warn("Failed to save locations", e);
     }
   }, [locations]);
 
@@ -109,7 +186,7 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       localStorage.setItem(STORAGE_KEYS.ARTWORKS, JSON.stringify(artworks));
     } catch (e) {
-      console.warn('Failed to save artworks', e);
+      console.warn("Failed to save artworks", e);
     }
   }, [artworks]);
 
@@ -117,79 +194,118 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(printOrders));
     } catch (e) {
-      console.warn('Failed to save orders', e);
+      console.warn("Failed to save orders", e);
     }
   }, [printOrders]);
 
-  const activeArtwork = artworks.find(a => a.id === activeArtworkId) || artworks[0] || null;
+  const activeArtwork =
+    artworks.find((a) => a.id === activeArtworkId) || artworks[0] || null;
 
   const updateArtwork = (id: string, updates: Partial<BannerArtwork>) => {
-    setArtworks(prev =>
-      prev.map(art => {
+    setArtworks((prev) =>
+      prev.map((art) => {
         if (art.id === id) {
           return {
             ...art,
             ...updates,
-            updatedAt: new Date().toISOString().split('T')[0],
+            updatedAt: new Date().toISOString().split("T")[0],
           };
         }
         return art;
-      })
+      }),
     );
   };
 
-  const updateArtworkDesign = (id: string, designUpdates: Partial<BannerArtwork['design']>) => {
-    setArtworks(prev =>
-      prev.map(art => {
-        if (art.id === id) {
-          return {
-            ...art,
-            updatedAt: new Date().toISOString().split('T')[0],
-            design: {
-              ...art.design,
-              ...designUpdates,
-            },
-          };
-        }
-        return art;
-      })
+  const history = useRef(
+    new Map<
+      string,
+      { past: BannerArtwork["design"][]; future: BannerArtwork["design"][] }
+    >(),
+  );
+  const [, refreshHistory] = useState(0);
+  const historyFor = (id: string) => {
+    if (!history.current.has(id))
+      history.current.set(id, { past: [], future: [] });
+    return history.current.get(id)!;
+  };
+  const updateArtworkDesign = (
+    id: string,
+    designUpdates: Partial<BannerArtwork["design"]>,
+  ) => {
+    const art = artworks.find((a) => a.id === id);
+    if (!art) return;
+    const next = { ...art.design, ...designUpdates };
+    if (JSON.stringify(next) === JSON.stringify(art.design)) return;
+    const entry = historyFor(id);
+    entry.past.push(art.design);
+    if (entry.past.length > 80) entry.past.shift();
+    entry.future = [];
+    setArtworks((prev) =>
+      prev.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              design: next,
+              updatedAt: new Date().toISOString().split("T")[0],
+            }
+          : a,
+      ),
     );
+    refreshHistory((n) => n + 1);
+  };
+  const restoreDesign = (redo: boolean) => {
+    if (!activeArtwork) return;
+    const entry = historyFor(activeArtwork.id);
+    const source = redo ? entry.future : entry.past;
+    const design = source.pop();
+    if (!design) return;
+    (redo ? entry.past : entry.future).push(activeArtwork.design);
+    setArtworks((prev) =>
+      prev.map((a) => (a.id === activeArtwork.id ? { ...a, design } : a)),
+    );
+    setActiveElementId(null);
+    refreshHistory((n) => n + 1);
   };
 
-  const createNewArtwork = (locationId: string, title?: string): BannerArtwork => {
-    const loc = locations.find(l => l.id === locationId) || locations[0];
+  const createNewArtwork = (
+    locationId: string,
+    title?: string,
+  ): BannerArtwork => {
+    const loc = locations.find((l) => l.id === locationId) || locations[0];
     const newId = `art-${Date.now()}`;
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split("T")[0];
 
     const isHorizontalFaixa = loc.widthMeters > 3;
 
     const newArt: BannerArtwork = {
       id: newId,
-      title: title || `Nova Faixa ${loc.name} (${loc.widthMeters.toFixed(2).replace('.', ',')} × ${loc.heightMeters.toFixed(2).replace('.', ',')}m)`,
+      title:
+        title ||
+        `Nova Faixa ${loc.name} (${loc.widthMeters.toFixed(2).replace(".", ",")} × ${loc.heightMeters.toFixed(2).replace(".", ",")}m)`,
       locationId: loc.id,
       widthMeters: loc.widthMeters,
       heightMeters: loc.heightMeters,
-      status: 'planning',
+      status: "planning",
       createdAt: today,
       updatedAt: today,
       cycleDays: loc.replacementCycleDays,
       design: {
-        backgroundColor: '#ffffff', // Branco padrão!
-        secondaryColor: '#dc2626',
-        pattern: 'none',
+        backgroundColor: "#ffffff", // Branco padrão!
+        secondaryColor: "#dc2626",
+        pattern: "none",
         showGrommetsGuide: true,
         showBleedGuide: true,
         grommetSpacingCm: 50,
         elements: [
           {
             id: `el-txt-${Date.now()}-1`,
-            type: 'text',
-            text: 'SUPER OFERTAS DA SEMANA',
-            fontFamily: 'Bebas Neue',
+            type: "text",
+            text: "SUPER OFERTAS DA SEMANA",
+            fontFamily: "Bebas Neue",
             fontSize: 70,
-            color: '#dc2626',
+            color: "#dc2626",
             isBold: true,
-            strokeColor: '#000000',
+            strokeColor: "#000000",
             strokeWidth: 2,
             xPct: isHorizontalFaixa ? 18 : 50,
             yPct: isHorizontalFaixa ? 40 : 20,
@@ -197,11 +313,11 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
           {
             id: `el-txt-${Date.now()}-2`,
-            type: 'text',
-            text: 'PREÇO BAIXO TODOS OS DIAS',
-            fontFamily: 'Montserrat',
+            type: "text",
+            text: "PREÇO BAIXO TODOS OS DIAS",
+            fontFamily: "Montserrat",
             fontSize: 20,
-            color: '#0f172a',
+            color: "#0f172a",
             isBold: true,
             xPct: isHorizontalFaixa ? 18 : 50,
             yPct: isHorizontalFaixa ? 65 : 28,
@@ -209,14 +325,15 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
           {
             id: `el-prod-${Date.now()}-1`,
-            type: 'product',
-            name: 'Picanha Bovina',
-            unit: 'kg',
-            oldPrice: 69.90,
+            type: "product",
+            name: "Picanha Bovina",
+            unit: "kg",
+            oldPrice: 69.9,
             currentPrice: 49.99,
-            imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=500&auto=format&fit=crop&q=80',
-            badgeText: 'OFERTA',
-            badgeColor: '#dc2626',
+            imageUrl:
+              "https://images.unsplash.com/photo-1544025162-d76694265947?w=500&auto=format&fit=crop&q=80",
+            badgeText: "OFERTA",
+            badgeColor: "#dc2626",
             xPct: isHorizontalFaixa ? 45 : 50,
             yPct: isHorizontalFaixa ? 50 : 65,
             scale: 1,
@@ -225,28 +342,30 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             ? [
                 {
                   id: `el-prod-${Date.now()}-2`,
-                  type: 'product' as const,
-                  name: 'Cerveja Puro Malte',
-                  unit: 'un',
+                  type: "product" as const,
+                  name: "Cerveja Puro Malte",
+                  unit: "un",
                   oldPrice: 4.89,
                   currentPrice: 3.49,
-                  imageUrl: 'https://images.unsplash.com/photo-1608270195589-9806c9b32eef?w=500&auto=format&fit=crop&q=80',
-                  badgeText: 'GELADA',
-                  badgeColor: '#2563eb',
+                  imageUrl:
+                    "https://images.unsplash.com/photo-1608270195589-9806c9b32eef?w=500&auto=format&fit=crop&q=80",
+                  badgeText: "GELADA",
+                  badgeColor: "#2563eb",
                   xPct: 65,
                   yPct: 50,
                   scale: 1,
                 },
                 {
                   id: `el-prod-${Date.now()}-3`,
-                  type: 'product' as const,
-                  name: 'Maçã Fuji Selecionada',
-                  unit: 'kg',
-                  oldPrice: 11.90,
+                  type: "product" as const,
+                  name: "Maçã Fuji Selecionada",
+                  unit: "kg",
+                  oldPrice: 11.9,
                   currentPrice: 7.99,
-                  imageUrl: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500&auto=format&fit=crop&q=80',
-                  badgeText: 'FEIRÃO',
-                  badgeColor: '#16a34a',
+                  imageUrl:
+                    "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500&auto=format&fit=crop&q=80",
+                  badgeText: "FEIRÃO",
+                  badgeColor: "#16a34a",
                   xPct: 85,
                   yPct: 50,
                   scale: 1,
@@ -257,24 +376,25 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       },
     };
 
-    setArtworks(prev => [newArt, ...prev]);
+    newArt.design.elements = arrangeBanner(newArt);
+    setArtworks((prev) => [newArt, ...prev]);
     setActiveArtworkId(newId);
     setActiveElementId(null);
     return newArt;
   };
 
   const duplicateArtwork = (id: string): BannerArtwork => {
-    const source = artworks.find(a => a.id === id);
-    if (!source) throw new Error('Arte não encontrada');
+    const source = artworks.find((a) => a.id === id);
+    if (!source) throw new Error("Arte não encontrada");
 
     const newId = `art-${Date.now()}`;
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split("T")[0];
 
     const duplicated: BannerArtwork = {
       ...source,
       id: newId,
       title: `${source.title} (Cópia)`,
-      status: 'planning',
+      status: "planning",
       createdAt: today,
       updatedAt: today,
       installedDate: undefined,
@@ -282,59 +402,69 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       design: JSON.parse(JSON.stringify(source.design)),
     };
 
-    setArtworks(prev => [duplicated, ...prev]);
+    setArtworks((prev) => [duplicated, ...prev]);
     setActiveArtworkId(newId);
     return duplicated;
   };
 
   const deleteArtwork = (id: string) => {
-    setArtworks(prev => prev.filter(a => a.id !== id));
+    setArtworks((prev) => prev.filter((a) => a.id !== id));
     if (activeArtworkId === id) {
-      const remaining = artworks.filter(a => a.id !== id);
+      const remaining = artworks.filter((a) => a.id !== id);
       setActiveArtworkId(remaining[0]?.id || null);
     }
   };
 
   const markAsInstalled = (artworkId: string, locationId: string) => {
-    const loc = locations.find(l => l.id === locationId);
+    const loc = locations.find((l) => l.id === locationId);
     const cycleDays = loc ? loc.replacementCycleDays : 15;
     const now = new Date();
-    const installedDate = now.toISOString().split('T')[0];
-    
+    const installedDate = now.toISOString().split("T")[0];
+
     const expiry = new Date(now);
     expiry.setDate(expiry.getDate() + cycleDays);
-    const scheduledReplaceDate = expiry.toISOString().split('T')[0];
+    const scheduledReplaceDate = expiry.toISOString().split("T")[0];
 
-    setArtworks(prev =>
-      prev.map(art => {
-        if (art.locationId === locationId && art.status === 'installed' && art.id !== artworkId) {
-          return { ...art, status: 'archived' };
+    setArtworks((prev) =>
+      prev.map((art) => {
+        if (
+          art.locationId === locationId &&
+          art.status === "installed" &&
+          art.id !== artworkId
+        ) {
+          return { ...art, status: "archived" };
         }
         if (art.id === artworkId) {
           return {
             ...art,
             locationId,
-            status: 'installed',
+            status: "installed",
             installedDate,
             scheduledReplaceDate,
             cycleDays,
-            urgencyLevel: 'normal',
+            urgencyLevel: "normal",
           };
         }
         return art;
-      })
+      }),
     );
 
-    setLocations(prev =>
-      prev.map(l => (l.id === locationId ? { ...l, activeArtId: artworkId } : l))
+    setLocations((prev) =>
+      prev.map((l) =>
+        l.id === locationId ? { ...l, activeArtId: artworkId } : l,
+      ),
     );
   };
 
-  const markAsSentToPrint = (artworkId: string, shopName: string, estimatedCost: number) => {
-    const art = artworks.find(a => a.id === artworkId);
+  const markAsSentToPrint = (
+    artworkId: string,
+    shopName: string,
+    estimatedCost: number,
+  ) => {
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art) return;
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split("T")[0];
     const expected = new Date();
     expected.setDate(expected.getDate() + 3);
 
@@ -344,32 +474,36 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       id: `ord-${Date.now()}`,
       artId: artworkId,
       artTitle: art.title,
-      locationName: locations.find(l => l.id === art.locationId)?.name || 'Fachada',
-      dimensionsText: `${art.widthMeters.toFixed(2).replace('.', ',')}m × ${art.heightMeters.toFixed(2).replace('.', ',')}m`,
+      locationName:
+        locations.find((l) => l.id === art.locationId)?.name || "Fachada",
+      dimensionsText: `${art.widthMeters.toFixed(2).replace(".", ",")}m × ${art.heightMeters.toFixed(2).replace(".", ",")}m`,
       totalAreaM2: m2,
       printShop: shopName,
       orderDate: today,
-      expectedDate: expected.toISOString().split('T')[0],
+      expectedDate: expected.toISOString().split("T")[0],
       estimatedCost,
-      material: 'Lona Frontlight 440g Fosca (Fundo Branco)',
-      finish: 'Bainha com solda reforçada e ilhós a cada 50cm',
+      material: "Lona Frontlight 440g Fosca (Fundo Branco)",
+      finish: "Bainha com solda reforçada e ilhós a cada 50cm",
       notes: `Ordem de impressão de ${art.title}. Proporção gráfica 1:1 pronta para rasgagem e corte.`,
-      status: 'ordered',
+      status: "ordered",
     };
 
-    setPrintOrders(prev => [newOrder, ...prev]);
+    setPrintOrders((prev) => [newOrder, ...prev]);
 
     updateArtwork(artworkId, {
-      status: 'sent_to_print',
+      status: "sent_to_print",
       printShopName: shopName,
       printCost: estimatedCost,
     });
   };
 
   // Canvas Elements Manipulation
-  const addElement = (artworkId: string, elementData: Omit<CanvasElement, 'id'>): string => {
-    const art = artworks.find(a => a.id === artworkId);
-    if (!art) return '';
+  const addElement = (
+    artworkId: string,
+    elementData: Omit<CanvasElement, "id">,
+  ): string => {
+    const art = artworks.find((a) => a.id === artworkId);
+    if (!art) return "";
 
     const newId = `el-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const newElement = { ...elementData, id: newId } as CanvasElement;
@@ -383,11 +517,15 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return newId;
   };
 
-  const updateElement = (artworkId: string, elementId: string, updates: Partial<CanvasElement>) => {
-    const art = artworks.find(a => a.id === artworkId);
+  const updateElement = (
+    artworkId: string,
+    elementId: string,
+    updates: Partial<CanvasElement>,
+  ) => {
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art) return;
 
-    const elements = (art.design.elements || []).map(el => {
+    const elements = (art.design.elements || []).map((el) => {
       if (el.id === elementId) {
         return { ...el, ...updates } as CanvasElement;
       }
@@ -398,10 +536,12 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const removeElement = (artworkId: string, elementId: string) => {
-    const art = artworks.find(a => a.id === artworkId);
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art) return;
 
-    const elements = (art.design.elements || []).filter(el => el.id !== elementId);
+    const elements = (art.design.elements || []).filter(
+      (el) => el.id !== elementId,
+    );
     updateArtworkDesign(artworkId, { elements });
 
     if (activeElementId === elementId) {
@@ -410,10 +550,12 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const duplicateElement = (artworkId: string, elementId: string) => {
-    const art = artworks.find(a => a.id === artworkId);
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art) return;
 
-    const source = (art.design.elements || []).find(el => el.id === elementId);
+    const source = (art.design.elements || []).find(
+      (el) => el.id === elementId,
+    );
     if (!source) return;
 
     const newId = `el-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
@@ -430,14 +572,19 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setActiveElementId(newId);
   };
 
-  const moveElementPosition = (artworkId: string, elementId: string, xPct: number, yPct: number) => {
-    const art = artworks.find(a => a.id === artworkId);
+  const moveElementPosition = (
+    artworkId: string,
+    elementId: string,
+    xPct: number,
+    yPct: number,
+  ) => {
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art) return;
 
-    const clampedX = Math.max(1, Math.min(99, Number(xPct.toFixed(1))));
-    const clampedY = Math.max(1, Math.min(99, Number(yPct.toFixed(1))));
+    const clampedX = xPct;
+    const clampedY = yPct;
 
-    const elements = (art.design.elements || []).map(el => {
+    const elements = (art.design.elements || []).map((el) => {
       if (el.id === elementId) {
         return { ...el, xPct: clampedX, yPct: clampedY };
       }
@@ -447,34 +594,38 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     updateArtworkDesign(artworkId, { elements });
   };
 
-  const addTextElement = (artworkId: string, customText?: string, preset: 'title' | 'price' | 'sub' = 'title') => {
-    const art = artworks.find(a => a.id === artworkId);
+  const addTextElement = (
+    artworkId: string,
+    customText?: string,
+    preset: "title" | "price" | "sub" = "title",
+  ) => {
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art) return;
 
-    let text = customText || 'DIGITE SEU TEXTO AQUI';
+    let text = customText || "DIGITE SEU TEXTO AQUI";
     let fontSize = 60;
-    let fontFamily = 'Bebas Neue';
-    let color = '#dc2626';
+    let fontFamily = "Bebas Neue";
+    let color = "#dc2626";
     let isBold = true;
-    let strokeColor = '#000000';
+    let strokeColor = "#000000";
     let strokeWidth = 1.5;
 
-    if (preset === 'sub') {
-      text = customText || 'Subtítulo ou informação da promoção';
+    if (preset === "sub") {
+      text = customText || "Subtítulo ou informação da promoção";
       fontSize = 22;
-      fontFamily = 'Montserrat';
-      color = '#0f172a';
+      fontFamily = "Montserrat";
+      color = "#0f172a";
       strokeWidth = 0;
-    } else if (preset === 'price') {
-      text = customText || 'R$ 19,99 /kg';
+    } else if (preset === "price") {
+      text = customText || "R$ 19,99 /kg";
       fontSize = 48;
-      fontFamily = 'Bebas Neue';
-      color = '#dc2626';
+      fontFamily = "Bebas Neue";
+      color = "#dc2626";
       strokeWidth = 0;
     }
 
     addElement(artworkId, {
-      type: 'text',
+      type: "text",
       text,
       fontFamily,
       fontSize,
@@ -482,54 +633,83 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isBold,
       strokeColor,
       strokeWidth,
-      xPct: 50,
-      yPct: 50,
+      ...insertionPoint(art),
+      maxWidthPct: art.widthMeters > 3 ? 28 : 80,
+      role: preset === "sub" ? "subtitle" : preset,
       scale: 1,
-    } as Omit<TextCanvasElement, 'id'>);
+    } as Omit<TextCanvasElement, "id">);
   };
 
-  const addImageElement = (artworkId: string, imageUrl: string, name?: string) => {
-    addElement(artworkId, {
-      type: 'image',
+  const addImageElement = (
+    artworkId: string,
+    imageUrl: string,
+    name?: string,
+  ) => {
+    const art = artworks.find((a) => a.id === artworkId);
+    if (!art) return "";
+    return addElement(artworkId, {
+      type: "image",
       url: imageUrl,
-      name: name || 'Imagem Carregada',
+      name: name || "Imagem Carregada",
       showWhiteCard: false,
       hasShadow: true,
-      xPct: 50,
-      yPct: 50,
-      scale: 1,
-    } as Omit<ImageCanvasElement, 'id'>);
+      ...insertionPoint(art),
+      scale: 0.7,
+      maxWidthPct: art.widthMeters > 3 ? 22 : 80,
+    } as Omit<ImageCanvasElement, "id">);
   };
 
-  const addProductElement = (artworkId: string, product: { name: string; currentPrice: number; oldPrice?: number; unit: string; imageUrl: string; badgeText?: string; badgeColor?: string }) => {
+  const addProductElement = (
+    artworkId: string,
+    product: {
+      name: string;
+      currentPrice: number;
+      oldPrice?: number;
+      unit: string;
+      imageUrl: string;
+      badgeText?: string;
+      badgeColor?: string;
+    },
+  ) => {
+    const art = artworks.find((a) => a.id === artworkId);
+    if (!art) return;
     addElement(artworkId, {
-      type: 'product',
+      type: "product",
       name: product.name,
       currentPrice: product.currentPrice,
       oldPrice: product.oldPrice,
-      unit: product.unit || 'kg',
+      unit: product.unit || "kg",
       imageUrl: product.imageUrl,
-      badgeText: product.badgeText || 'OFERTA',
-      badgeColor: product.badgeColor || '#dc2626',
-      xPct: 50,
-      yPct: 50,
+      badgeText: product.badgeText || "OFERTA",
+      badgeColor: product.badgeColor || "#dc2626",
+      ...insertionPoint(art),
       scale: 1,
-    } as Omit<ProductCanvasElement, 'id'>);
+    } as Omit<ProductCanvasElement, "id">);
   };
 
   // Inserts product as 3 separate, individually resizable elements (Image, Name Text, Price Text)
-  const addProductSeparated = (artworkId: string, product: { name: string; currentPrice: number; oldPrice?: number; unit: string; imageUrl: string; badgeText?: string }) => {
-    const art = artworks.find(a => a.id === artworkId);
+  const addProductSeparated = (
+    artworkId: string,
+    product: {
+      name: string;
+      currentPrice: number;
+      oldPrice?: number;
+      unit: string;
+      imageUrl: string;
+      badgeText?: string;
+    },
+  ) => {
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art) return;
 
-    const baseXPct = 50;
+    const baseXPct = insertionPoint(art).xPct;
     const isHorizontal = art.widthMeters > 3;
 
     // 1. Individual Image Element
     const imgId = `el-img-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const imgElement: ImageCanvasElement = {
       id: imgId,
-      type: 'image',
+      type: "image",
       url: product.imageUrl,
       name: product.name,
       showWhiteCard: false,
@@ -543,11 +723,13 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const nameId = `el-txt-name-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const nameElement: TextCanvasElement = {
       id: nameId,
-      type: 'text',
+      role: "name",
+      maxWidthPct: isHorizontal ? 20 : 80,
+      type: "text",
       text: product.name.toUpperCase(),
-      fontFamily: 'Montserrat',
+      fontFamily: "Montserrat",
       fontSize: 28,
-      color: '#0f172a',
+      color: "#0f172a",
       isBold: true,
       strokeWidth: 0,
       xPct: isHorizontal ? baseXPct - 5 : baseXPct,
@@ -557,17 +739,19 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     // 3. Individual Price Text Element
     const priceId = `el-txt-price-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    const priceFormatted = `R$ ${product.currentPrice.toFixed(2).replace('.', ',')}${product.unit ? ` /${product.unit}` : ''}`;
+    const priceFormatted = `R$ ${product.currentPrice.toFixed(2).replace(".", ",")}${product.unit ? ` /${product.unit}` : ""}`;
     const priceElement: TextCanvasElement = {
       id: priceId,
-      type: 'text',
+      role: "price",
+      maxWidthPct: isHorizontal ? 20 : 80,
+      type: "text",
       text: priceFormatted,
-      fontFamily: 'Bebas Neue',
+      fontFamily: "Bebas Neue",
       fontSize: 54,
-      color: '#dc2626',
+      color: "#dc2626",
       isBold: true,
       strokeWidth: 1.5,
-      strokeColor: '#000000',
+      strokeColor: "#000000",
       xPct: isHorizontal ? baseXPct + 5 : baseXPct,
       yPct: isHorizontal ? 50 : 75,
       scale: 1,
@@ -583,12 +767,17 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   // Convert a locked composite product element into 3 individual free elements
-  const separateProductIntoElements = (artworkId: string, elementId: string) => {
-    const art = artworks.find(a => a.id === artworkId);
+  const separateProductIntoElements = (
+    artworkId: string,
+    elementId: string,
+  ) => {
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art) return;
 
-    const sourceEl = (art.design.elements || []).find(e => e.id === elementId);
-    if (!sourceEl || sourceEl.type !== 'product') return;
+    const sourceEl = (art.design.elements || []).find(
+      (e) => e.id === elementId,
+    );
+    if (!sourceEl || sourceEl.type !== "product") return;
 
     const prod = sourceEl as ProductCanvasElement;
     const isHorizontal = art.widthMeters > 3;
@@ -597,7 +786,7 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const imgId = `el-img-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const imgElement: ImageCanvasElement = {
       id: imgId,
-      type: 'image',
+      type: "image",
       url: prod.imageUrl,
       name: prod.name,
       showWhiteCard: false,
@@ -611,11 +800,11 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const nameId = `el-txt-name-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const nameElement: TextCanvasElement = {
       id: nameId,
-      type: 'text',
+      type: "text",
       text: prod.name.toUpperCase(),
-      fontFamily: 'Montserrat',
+      fontFamily: "Montserrat",
       fontSize: 26,
-      color: '#0f172a',
+      color: "#0f172a",
       isBold: true,
       strokeWidth: 0,
       xPct: isHorizontal ? Math.max(5, prod.xPct - 4) : prod.xPct,
@@ -625,23 +814,25 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     // Price Text
     const priceId = `el-txt-price-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    const priceFormatted = `R$ ${prod.currentPrice.toFixed(2).replace('.', ',')}${prod.unit ? ` /${prod.unit}` : ''}`;
+    const priceFormatted = `R$ ${prod.currentPrice.toFixed(2).replace(".", ",")}${prod.unit ? ` /${prod.unit}` : ""}`;
     const priceElement: TextCanvasElement = {
       id: priceId,
-      type: 'text',
+      type: "text",
       text: priceFormatted,
-      fontFamily: 'Bebas Neue',
+      fontFamily: "Bebas Neue",
       fontSize: 52,
-      color: '#dc2626',
+      color: "#dc2626",
       isBold: true,
       strokeWidth: 1.5,
-      strokeColor: '#000000',
+      strokeColor: "#000000",
       xPct: isHorizontal ? Math.min(95, prod.xPct + 4) : prod.xPct,
       yPct: Math.min(90, prod.yPct + 24),
       scale: 1,
     };
 
-    const remaining = (art.design.elements || []).filter(e => e.id !== elementId);
+    const remaining = (art.design.elements || []).filter(
+      (e) => e.id !== elementId,
+    );
     updateArtworkDesign(artworkId, {
       elements: [...remaining, imgElement, nameElement, priceElement],
     });
@@ -650,34 +841,21 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const realignElements = (artworkId: string) => {
-    const art = artworks.find(a => a.id === artworkId);
+    const art = artworks.find((a) => a.id === artworkId);
     if (!art || !art.design.elements) return;
 
-    const elements = [...art.design.elements];
-    const n = elements.length;
-    if (n === 0) return;
-
-    const startX = 12;
-    const endX = 88;
-    const step = n === 1 ? 0 : (endX - startX) / (n - 1);
-
-    const aligned = elements.map((el, idx) => ({
-      ...el,
-      xPct: n === 1 ? 50 : Math.round(startX + idx * step),
-      yPct: 50,
-    }));
-
-    updateArtworkDesign(artworkId, { elements: aligned });
+    updateArtworkDesign(artworkId, { elements: arrangeBanner(art) });
   };
 
   const resetAllData = () => {
     localStorage.removeItem(STORAGE_KEYS.LOCATIONS);
     localStorage.removeItem(STORAGE_KEYS.ARTWORKS);
     localStorage.removeItem(STORAGE_KEYS.ORDERS);
+    history.current.clear();
     setLocations(INITIAL_LOCATIONS);
     setArtworks(INITIAL_ARTWORKS);
     setPrintOrders([]);
-    setActiveArtworkId('art-1-feirao');
+    setActiveArtworkId("art-1-feirao");
     setActiveElementId(null);
   };
 
@@ -689,6 +867,14 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         activeArtworkId,
         activeArtwork,
         activeElementId,
+        undoDesign: () => restoreDesign(false),
+        redoDesign: () => restoreDesign(true),
+        canUndo:
+          !!activeArtwork &&
+          (history.current.get(activeArtwork.id)?.past.length || 0) > 0,
+        canRedo:
+          !!activeArtwork &&
+          (history.current.get(activeArtwork.id)?.future.length || 0) > 0,
         catalogProducts,
         printOrders,
         setActiveArtworkId,
@@ -726,7 +912,7 @@ export const BannerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 export const useBanners = () => {
   const context = useContext(BannerContext);
   if (!context) {
-    throw new Error('useBanners must be used within a BannerProvider');
+    throw new Error("useBanners must be used within a BannerProvider");
   }
   return context;
 };
